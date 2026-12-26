@@ -16,6 +16,8 @@ model() {
   # shellcheck disable=SC2064 # the folder's name is known now, and gone when the function ends
   trap "rm -rf '$scratch'" EXIT
   cp "$module.tla" "$scratch/"
+  # The checker unpacks its own modules there. In a common folder one run reads what another only half wrote.
+  mkdir "$scratch/java"
   case $what in
     "all rules") expected=holds && cp "$settings" "$scratch/$module.cfg" ;;
     "the case comes up")
@@ -23,8 +25,8 @@ model() {
       ;;
     *) label="without $what" && sed "s/^  $what = TRUE\$/  $what = FALSE/" "$settings" >"$scratch/$module.cfg" ;;
   esac
-  (cd "$scratch" && JAVA_TOOL_OPTIONS=-Xmx1500m nice -n 15 tlc -workers 2 -deadlock "$module.tla") \
-    >"$scratch/out" 2>&1 || code=$?
+  (cd "$scratch" && JAVA_TOOL_OPTIONS="-Xmx1500m -Djava.io.tmpdir=$scratch/java" \
+    nice -n 15 tlc -workers 2 -deadlock "$module.tla") >"$scratch/out" 2>&1 || code=$?
   case $code in
     0)
       found="holds in $(sed -n 's/.* \([0-9]*\) distinct states found, 0 states.*/\1/p' "$scratch/out" | tail -1) states"

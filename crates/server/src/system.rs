@@ -20,6 +20,8 @@ pub fn private() -> OpenOptions {
 
 /// How many bytes can still be written into this folder.
 pub fn room(folder: &Path) -> io::Result<u64> {
+    // Windows would answer for its disk, also if it is not there.
+    folder.metadata()?;
     fs4::available_space(folder)
 }
 

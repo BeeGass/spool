@@ -88,6 +88,24 @@ pub fn size_in(headers: &HeaderMap) -> Option<u64> {
     headers.get(CONTENT_LENGTH)?.to_str().ok()?.parse().ok()
 }
 
+/// Listens to the rest of what somebody sends, before the answer that nobody wants it. Many senders only
+/// listen once they have sent everything. And Windows throws an answer away if the connection ends while
+/// something is still on its way.
+pub async fn hear_out<E>(pieces: impl Stream<Item = Result<Bytes, E>>) {
+    const MOST: u64 = 16 * 1024 * 1024;
+    const LONGEST: Duration = Duration::from_secs(3);
+    let mut pieces = pin!(pieces);
+    let rest = async {
+        let mut read = 0;
+        while let Some(Ok(piece)) = pieces.next().await
+            && read < MOST
+        {
+            read += piece.len() as u64;
+        }
+    };
+    timeout(LONGEST, rest).await.unwrap_or_default();
+}
+
 /// Takes the whole file, reads it and puts it at the top of the list.
 pub async fn receive<E>(
     web: &Shared,
@@ -97,19 +115,7 @@ pub async fn receive<E>(
     let mut pieces = pin!(pieces);
     let taken = take(web, &mut pieces, &arriving).await;
     if matches!(taken, Err(NotTaken::Refused(_))) {
-        // Many senders only listen once they have sent everything.
-        const MOST: u64 = 16 * 1024 * 1024;
-        let rest = async {
-            let mut read = 0;
-            while let Some(Ok(piece)) = pieces.next().await
-                && read < MOST
-            {
-                read += piece.len() as u64;
-            }
-        };
-        timeout(Duration::from_secs(3), rest)
-            .await
-            .unwrap_or_default();
+        hear_out(pieces).await;
     }
     let kept = taken?;
     web.shelf.add(&kept);

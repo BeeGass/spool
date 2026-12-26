@@ -144,7 +144,8 @@ class Picture {
     }
     this.#say("waiting");
     const { kind } = stream.starts;
-    const media = new MediaSource();
+    // @ts-expect-error On an iPhone there is only the managed one, and the types do not know it.
+    const media = new (globalThis.MediaSource ?? globalThis.ManagedMediaSource)();
     const address = URL.createObjectURL(media);
     media.addEventListener("sourceopen", () => {
       URL.revokeObjectURL(address);

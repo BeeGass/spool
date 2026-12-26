@@ -366,6 +366,11 @@ impl Pretend {
         *self.shared.studio.changed.borrow()
     }
 
+    /// Whether somebody has the camera's picture open.
+    pub fn is_watched(&self) -> bool {
+        self.shared.studio.is_watched()
+    }
+
     /// Puts a spool into a slot, or hangs one up outside.
     pub fn put_in(&self, at: Source, spool: Spool) {
         self.shared.touch(|machine| machine.put_in(at, spool));

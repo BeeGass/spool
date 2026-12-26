@@ -6,6 +6,9 @@ class Spool < Formula
   version "VERSION"
   license "MIT"
 
+  # It makes the pictures for the alerts.
+  depends_on "ffmpeg"
+
   on_macos do
     on_arm do
       url "FROM/spool-VERSION-macos-aarch64.tar.gz"
@@ -27,9 +30,6 @@ class Spool < Formula
       sha256 "SHA_LINUX_X86_64"
     end
   end
-
-  # It makes the pictures for the alerts.
-  depends_on "ffmpeg"
 
   def install
     # The app and the program for the live picture are found next to the program itself. The guard needs systemd

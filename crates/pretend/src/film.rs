@@ -153,11 +153,15 @@ pub async fn prepare(shared: &Shared) -> io::Result<()> {
 }
 
 impl Studio {
+    pub fn is_watched(&self) -> bool {
+        self.viewers.load(Ordering::Relaxed) > 0
+    }
+
     pub async fn run(shared: Arc<Shared>) {
         let studio = &shared.studio;
         let mut shown = None;
         loop {
-            if studio.viewers.load(Ordering::Relaxed) == 0 {
+            if !studio.is_watched() {
                 studio.arrived.notified().await;
                 continue;
             }

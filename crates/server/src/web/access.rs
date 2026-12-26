@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 use spool_core::api;
 
 use super::Shared;
+use super::uploads::hear_out;
 use crate::desk::Desk;
 use crate::store;
 
@@ -242,7 +243,13 @@ pub async fn check(State(web): State<Shared>, request: Request, next: Next) -> R
         .judge(request.method(), request.uri().path(), request.headers());
     match judged {
         Ok(()) => next.run(request).await,
-        Err(no) => no.into_response(),
+        Err(no) => {
+            // Whoever has asked first whether to send it still waits for the answer.
+            if !request.headers().contains_key(header::EXPECT) {
+                hear_out(request.into_body().into_data_stream()).await;
+            }
+            no.into_response()
+        }
     }
 }
 

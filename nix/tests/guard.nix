@@ -322,6 +322,17 @@ in
             return f"runuser -u spool -- timeout 3 {command}"
 
 
+        def pass_packets_on() -> None:
+            """What Docker and others switch on, until the next restart. Otherwise the kernel itself throws
+            away what is for another network, before the second wall could count it."""
+            host.succeed(
+                "sysctl net.ipv4.ip_forward=1 net.ipv4.conf.all.forwarding=1 net.ipv6.conf.all.forwarding=1",
+                "sysctl net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.printer0.rp_filter=0",
+                "iptables --policy FORWARD ACCEPT",
+                f"iptables --table nat --append POSTROUTING --source {PRINTER} ! --out-interface printer0 --jump MASQUERADE",
+            )
+
+
         start_all()
         for machine in [home, internet, printer]:
             machine.wait_for_unit("multi-user.target")
@@ -397,12 +408,7 @@ in
             host.succeed("systemctl stop talk.service")
 
         with subtest("nothing gets out either when the server passes packets on for containers"):
-            host.succeed(
-                "sysctl net.ipv4.ip_forward=1 net.ipv4.conf.all.forwarding=1 net.ipv6.conf.all.forwarding=1",
-                "sysctl net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.printer0.rp_filter=0",
-                "iptables --policy FORWARD ACCEPT",
-                f"iptables --table nat --append POSTROUTING --source {PRINTER} ! --out-interface printer0 --jump MASQUERADE",
-            )
+            pass_packets_on()
             try_everything()
             nobody_heard_anything()
 
@@ -549,6 +555,7 @@ in
         # The watcher looks every ten seconds. Whoever takes the rules away in between has to look first.
         def make_a_hole_that_nobody_sees() -> None:
             """Lets packets past the first wall while the watcher cannot look."""
+            pass_packets_on()
             host.succeed(
                 # Not while it has its turn, or nobody else could look either.
                 f"flock {RUN}/lock systemctl kill --signal=STOP spool-guard-watch.service",

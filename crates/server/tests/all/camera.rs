@@ -133,11 +133,14 @@ async fn a_picture_that_ends_begins_again_by_itself() {
     watcher.sees_pictures().await;
 
     // Nobody is left, so the camera program ends, and nothing of the access code is left behind.
-    let has_program = |house: &House| house.run().join("camera").exists();
-    assert!(has_program(&house));
+    assert!(house.printer.is_watched());
     assert!(!house.run().join("camera.json").exists());
     drop(watcher);
     house
-        .until("the end of the program", |house| !has_program(house))
+        .until("the end of the program", |house| {
+            !house.printer.is_watched()
+        })
         .await;
+    let left = ["camera", "camera.json"].map(|name| house.run().join(name).exists());
+    assert_eq!(left, [false, false]);
 }
