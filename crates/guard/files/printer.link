@@ -1,0 +1,7 @@
+# The radio for the 3D printer's Wi-Fi always gets this name, and everything goes by it. So if the radio is
+# missing, or called something else, there is no network for the printer at all.
+[Match]
+PermanentMACAddress=@RADIO@
+
+[Link]
+Name=printer0

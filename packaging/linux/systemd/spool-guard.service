@@ -1,0 +1,25 @@
+[Unit]
+Description=Rules that keep the 3D printer in its own network
+Documentation=https://github.com/BeeGass/spool/blob/main/docs/explanation/isolation.md
+# Before there is any network. Stopping it leaves the rules in place, and other rules are loaded without a
+# restart, so the Wi-Fi stays on.
+DefaultDependencies=no
+Wants=network-pre.target
+After=systemd-modules-load.service local-fs.target
+Before=network-pre.target shutdown.target
+Conflicts=shutdown.target
+ConditionPathExists=/etc/spool/guard.conf
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/spool-guard load
+# New rules begin to count at zero. So first somebody looks at what the old ones have counted, or an alarm
+# could get lost. If that is not possible, the old rules stay.
+ExecReload=/usr/bin/spool-guard look --before-loading
+ExecReload=/usr/bin/spool-guard load
+RuntimeDirectory=spool-guard
+RuntimeDirectoryPreserve=yes
+
+[Install]
+WantedBy=sysinit.target

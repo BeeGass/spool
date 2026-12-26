@@ -1,0 +1,69 @@
+name: Something is wrong
+description: SPOOL does something that it should not do, or does not do what it says
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please leave out the printer's access code and serial number, and the addresses in your network.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what should have happened?
+      placeholder: |
+        I held Pause, the app said "Pausing" for 20 seconds, and then that it did not work. The printer did pause.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be seen again?
+      description: Does it also happen with the printer made of software, `spool try`?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`spool --version` says it."
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: from
+    attributes:
+      label: How did you install it?
+      options:
+        - A package for Linux (deb, rpm, pacman, apk)
+        - The archive for Linux or macOS
+        - Homebrew
+        - The installer or the archive for Windows
+        - The container
+        - NixOS or Nix
+        - From source
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Debian 13 on a Raspberry Pi 5
+    validations:
+      required: true
+  - type: input
+    id: printer
+    attributes:
+      label: Printer
+      description: The model, and the version that its screen shows.
+      placeholder: X2D with an AMS 2 Pro
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and browser, if it is about a page
+      placeholder: Pixel 9 Pro Fold, unfolded, Chrome 147
+  - type: textarea
+    id: log
+    attributes:
+      label: The log
+      description: "On Linux: `journalctl --unit spool --since today`. Otherwise what `spool` has printed."
+      render: text

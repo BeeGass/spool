@@ -1,0 +1,48 @@
+[Unit]
+Description=Console of the 3D printer
+Documentation=https://github.com/BeeGass/spool
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/spool --config /etc/spool/spool.conf
+User=spool
+Group=spool
+StateDirectory=spool
+StateDirectoryMode=0700
+RuntimeDirectory=spool
+RuntimeDirectoryMode=0700
+
+# Never give up: nobody is there to start it again.
+Restart=always
+RestartSec=2s
+RestartSteps=5
+RestartMaxDelaySec=1min
+
+# It needs nothing but its own two folders and the network.
+CapabilityBoundingSet=
+LockPersonality=yes
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+UMask=0077
+# With both helpers for the picture it uses less than half of this.
+MemoryMax=256M
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

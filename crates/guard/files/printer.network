@@ -1,0 +1,27 @@
+# The 3D printer's own network. The printer gets one address, and nothing that leads further: no router, no
+# name server, no time server.
+[Match]
+Name=printer0
+
+[Link]
+# Nothing waits for a printer that is switched off.
+RequiredForOnline=no
+
+[Network]
+Address=@ADDRESS@
+DHCPServer=yes
+IPv4Forwarding=no
+IPv6AcceptRA=no
+LinkLocalAddressing=no
+EmitLLDP=no
+
+[DHCPServer]
+PoolOffset=2
+PoolSize=1
+# There is only this one address. Another device has to wait this long for it.
+DefaultLeaseTimeSec=5min
+PersistLeases=runtime
+EmitRouter=no
+EmitDNS=no
+EmitNTP=no
+EmitTimezone=no

@@ -1,0 +1,86 @@
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+license = "MIT"
+repository = "https://github.com/BeeGass/spool"
+# The parts belong together and are only released as one program.
+publish = false
+
+[workspace.dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "multipart", "query", "tokio", "ws"] }
+base64 = "0.23"
+brotli = "9"
+bytes = "1"
+fs4 = "1"
+futures-util = "0.3"
+js-sys = "0.3"
+leptos = { version = "0.8", features = ["csr"] }
+lexopt = "0.3"
+md-5 = "0.11"
+png = "0.18"
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+pretend = { path = "crates/pretend" }
+quick-xml = "0.43"
+rand = "0.10"
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring"] }
+rumqttc = { version = "0.25", default-features = false }
+rustix = "1"
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "logging", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+socket2 = "0.6"
+spool-core = { path = "crates/core" }
+spool-demo = { path = "crates/demo" }
+spool-server = { path = "crates/server" }
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs", "tls12"] }
+tokio-tungstenite = "0.30"
+tokio-util = { version = "0.7", features = ["io", "rt"] }
+# The version that `wasm-bindgen-cli-support` hands the program over in, and the two that it is made of.
+walrus = "0.29"
+# The two have to be the same to the last number.
+wasm-bindgen = "=0.2.131"
+wasm-bindgen-cli-support = "=0.2.131"
+wasm-bindgen-futures = "0.4"
+wasm-encoder = { version = "0.245", features = ["wasmparser"] }
+wasmparser = "0.245"
+web-sys = "0.3"
+webpki-roots = "1"
+x509-parser = "0.18"
+winresource = "0.1"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+# Pictures, archives and encryption are too slow for the tests without it.
+[profile.dev.package."*"]
+opt-level = 1
+
+# It draws its films itself, picture by picture.
+[profile.dev.package.pretend]
+opt-level = 3
+
+# It compares every function of the app with every other.
+[profile.dev.package.pack]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+
+# What the phone runs. Small counts more than fast here: it is loaded far more often than it computes.
+[profile.phone]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+# `pack` takes out what the phone does not need, and has to know first what the program uses.
+strip = false

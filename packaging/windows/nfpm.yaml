@@ -1,0 +1,32 @@
+# The installer for Windows. packaging/build.sh runs nfpm with it, and fills in what stands in capital letters.
+name: spool
+arch: ${ARCH}
+platform: windows
+version: ${VERSION}
+maintainer: Bryan Gass <44324535+BeeGass@users.noreply.github.com>
+vendor: Bryan Gass
+description: A private console for a Bambu Lab 3D printer
+homepage: https://github.com/BeeGass/spool
+license: MIT
+
+contents:
+  - src: ${TREE}/
+    dst: /Program Files/SPOOL
+    type: tree
+    expand: true
+
+msi:
+  product_name: SPOOL
+  file_versions:
+    "/Program Files/SPOOL/go2rtc.exe": ""
+  shortcuts:
+    - name: SPOOL
+      target: /Program Files/SPOOL/spool.exe
+      arguments: --open
+      description: The console of your 3D printer
+      icon: ${TREE}/spool.exe
+    - name: SPOOL with a printer made of software
+      target: /Program Files/SPOOL/spool.exe
+      arguments: try --open
+      description: Try it before you connect a real printer
+      icon: ${TREE}/spool.exe

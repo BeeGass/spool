@@ -1,0 +1,52 @@
+[Unit]
+Description=The 3D printer's own Wi-Fi
+Documentation=https://github.com/BeeGass/spool/blob/main/docs/explanation/isolation.md
+# Without rules, or without somebody who counts, there is no Wi-Fi. It starts with the radio, and after each
+# start of the watcher.
+Requires=spool-guard.service
+BindsTo=spool-guard-watch.service sys-subsystem-net-devices-printer0.device
+Wants=systemd-networkd.service
+After=spool-guard.service spool-guard-watch.service sys-subsystem-net-devices-printer0.device systemd-networkd.service
+ConditionPathExists=/etc/spool/guard.conf
+# The alarm. While this file exists, nothing brings the Wi-Fi back.
+ConditionPathExists=!/var/lib/spool-wifi/off
+StartLimitIntervalSec=0
+
+[Service]
+# On some computers the radio is switched off until somebody has chosen a country.
+ExecStartPre=-/usr/sbin/rfkill unblock wlan
+ExecStartPre=/usr/bin/spool-guard radio
+ExecStart=/usr/sbin/hostapd /run/spool-wifi/hostapd.conf
+RuntimeDirectory=spool-wifi
+RuntimeDirectoryMode=0700
+Restart=always
+RestartSec=2s
+RestartSteps=5
+RestartMaxDelaySec=1min
+
+DeviceAllow=/dev/rfkill rw
+DevicePolicy=closed
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_PACKET AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallFilter=@chown
+UMask=0077
+
+[Install]
+WantedBy=sys-subsystem-net-devices-printer0.device

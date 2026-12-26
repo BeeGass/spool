@@ -1,0 +1,9 @@
+/target
+/result
+/result-*
+/dist
+.DS_Store
+# What the model checker leaves behind.
+/models/states
+/models/*_TTrace_*
+/models/*.bin

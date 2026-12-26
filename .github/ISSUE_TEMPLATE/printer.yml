@@ -1,0 +1,43 @@
+name: I tried it with a real printer
+description: What worked, what did not, and on which model. Every report counts, because the tests only know a printer made of software
+labels: [printer]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please leave out the printer's access code and serial number, and the addresses in your network.
+  - type: input
+    id: printer
+    attributes:
+      label: Printer
+      description: The model, the version that its screen shows, and what is connected to it.
+      placeholder: X2D 01.02.00.00 with one AMS 2 Pro
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of SPOOL
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works?
+      options:
+        - label: Connecting it, and the state on the Print page
+        - label: The live picture
+        - label: Sending a file from the app
+        - label: Sending a file from OrcaSlicer
+        - label: Starting a print, with the right spools
+        - label: Pause, resume and stop
+        - label: Skipping one part
+        - label: Heat, fans, light and moving the head
+        - label: Loading, unloading and drying filament
+        - label: Timelapses
+        - label: The printer's own Wi-Fi, with the guard
+  - type: textarea
+    id: differs
+    attributes:
+      label: What is different from what the app says?

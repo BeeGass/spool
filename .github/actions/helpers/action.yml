@@ -1,0 +1,31 @@
+name: Helpers for the picture
+description: Installs ffmpeg and go2rtc, with which the tests show the printer's picture
+
+runs:
+  using: composite
+  steps:
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update -q
+        sudo apt-get install -q -y --no-install-recommends ffmpeg
+    - if: runner.os == 'macOS'
+      shell: bash
+      run: brew install --quiet ffmpeg
+    - if: runner.os == 'Windows'
+      shell: bash
+      run: choco install ffmpeg --no-progress --yes
+    - shell: bash
+      run: |
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) system=linux-x86_64 name=go2rtc ;;
+          Linux-ARM64) system=linux-aarch64 name=go2rtc ;;
+          macOS-X64) system=macos-x86_64 name=go2rtc ;;
+          macOS-ARM64) system=macos-aarch64 name=go2rtc ;;
+          Windows-X64) system=windows-x86_64 name=go2rtc.exe ;;
+          Windows-ARM64) system=windows-aarch64 name=go2rtc.exe ;;
+        esac
+        # Every runner has this folder on its path already.
+        mkdir -p ~/.cargo/bin
+        packaging/fetch.sh go2rtc "$system" ~/.cargo/bin/"$name"
+        go2rtc --version

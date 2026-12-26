@@ -1,0 +1,70 @@
+# The formula for Homebrew. packaging/macos/formula.sh fills in what stands in capital letters.
+class Spool < Formula
+  desc "Private console for a Bambu Lab 3D printer: no account, no cloud"
+  homepage "https://github.com/BeeGass/spool"
+  license "MIT"
+
+  on_macos do
+    on_arm do
+      url "FROM/spool-VERSION-macos-aarch64.tar.gz"
+      sha256 "SHA_MACOS_AARCH64"
+    end
+    on_intel do
+      url "FROM/spool-VERSION-macos-x86_64.tar.gz"
+      sha256 "SHA_MACOS_X86_64"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "FROM/spool-VERSION-linux-aarch64.tar.gz"
+      sha256 "SHA_LINUX_AARCH64"
+    end
+    on_intel do
+      url "FROM/spool-VERSION-linux-x86_64.tar.gz"
+      sha256 "SHA_LINUX_X86_64"
+    end
+  end
+
+  # It makes the pictures for the alerts.
+  depends_on "ffmpeg"
+
+  def install
+    # The app and the program for the live picture are found next to the program itself. The guard needs systemd
+    # and root, so on Linux it comes with the packages.
+    bin.install "bin/spool"
+    (lib/"spool").install "lib/spool/go2rtc"
+    pkgshare.install Dir["share/spool/*"]
+    doc.install "share/doc/spool/README.txt"
+    prefix.install Dir["share/licenses/spool/*"]
+  end
+
+  service do
+    run [opt_bin/"spool"]
+    keep_alive true
+    environment_variables PATH: std_service_path_env
+    log_path var/"log/spool.log"
+    error_log_path var/"log/spool.log"
+  end
+
+  def caveats
+    <<~EOS
+      Try it with a printer made of software:
+        spool try --open
+
+      Run it now and whenever you log in. The app is at http://127.0.0.1:8092 then:
+        brew services start spool
+    EOS
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/spool --version")
+    port = free_port
+    try = spawn bin/"spool", "try", "--port", port.to_s
+    sleep 5
+    assert_match "<title>", shell_output("curl --fail --silent http://127.0.0.1:#{port}/")
+  ensure
+    Process.kill("TERM", try)
+    Process.wait(try)
+  end
+end

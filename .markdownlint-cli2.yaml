@@ -1,0 +1,11 @@
+config:
+  # A paragraph is one line, however long it is.
+  line-length: false
+  # The changelog has the same headings under each version.
+  no-duplicate-heading:
+    siblings_only: true
+  # For pictures that follow light and dark, and for text that can be folded out.
+  no-inline-html:
+    allowed_elements: [a, br, details, div, h1, img, kbd, p, picture, source, strong, sub, summary, table, td, tr]
+  first-line-heading: false
+gitignore: true
