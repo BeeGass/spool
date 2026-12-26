@@ -6,8 +6,9 @@ class Spool < Formula
   version "VERSION"
   license "MIT"
 
-  # It makes the pictures for the alerts.
-  depends_on "ffmpeg"
+  # It makes the pictures for the alerts, and can be left out with --without-ffmpeg. On an Intel Mac Homebrew
+  # would have to compile it.
+  depends_on "ffmpeg" => :recommended
 
   on_macos do
     on_arm do

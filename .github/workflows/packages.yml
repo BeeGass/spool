@@ -193,7 +193,8 @@ jobs:
       matrix:
         include:
           - { arch: aarch64, runner: macos-26 }
-          - { arch: x86_64, runner: macos-26-intel }
+          # Homebrew has no finished ffmpeg for Intel any more, and compiling it takes longer than this may.
+          - { arch: x86_64, runner: macos-26-intel, without: --without-ffmpeg }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -206,7 +207,7 @@ jobs:
         run: |
           brew tap-new --no-git try/spool
           packaging/macos/formula.sh dist "file://$PWD/dist" >"$(brew --repository try/spool)/Formula/spool.rb"
-          brew install try/spool/spool
+          brew install try/spool/spool ${{ matrix.without }}
           brew test try/spool/spool
           brew style try/spool
           spool --version
