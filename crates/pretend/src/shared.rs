@@ -245,6 +245,11 @@ impl Shared {
         state.tell_everything(&self.surroundings());
     }
 
+    pub fn leap(self: &Arc<Self>, seconds: f64) {
+        self.pass(seconds);
+        self.state().tell_everything(&self.surroundings());
+    }
+
     /// Something is done to the printer itself, by hand.
     pub fn touch(&self, change: impl FnOnce(&mut Machine)) {
         change(&mut self.state().machine);

@@ -152,7 +152,9 @@ jobs:
       - run: |
           sudo apt-get update -q
           sudo apt-get install -q -y --no-install-recommends ./dist/spool_*_amd64.deb \
-            busybox curl hostapd iw jq "linux-modules-extra-$(uname -r)" nftables wpasupplicant
+            busybox curl hostapd iw jq nftables wpasupplicant
+          # Some kernels have the simulated radio in a package of its own.
+          modinfo mac80211_hwsim >/dev/null || sudo apt-get install -q -y "linux-modules-extra-$(uname -r)"
       - run: sudo packaging/linux/try-guard.sh
 
   container:

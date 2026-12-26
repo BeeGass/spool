@@ -145,6 +145,7 @@ in
         virtualisation.interfaces.eth1 = { inherit vlan; assignIP = false; };
         networking.useDHCP = false;
         networking.firewall.enable = false;
+        environment.systemPackages = [ pkgs.tcpdump ];
         networking.interfaces.eth1.ipv4 = {
           addresses = [{ inherit address; prefixLength = 24; }];
           # The kernel throws a packet away if it knows no way back to the sender. Here it knows one to

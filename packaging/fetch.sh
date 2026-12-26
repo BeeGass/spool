@@ -9,8 +9,16 @@ set -euo pipefail
 
 parts=$(dirname "${BASH_SOURCE[0]}")/parts.json
 part() { jq --exit-status --raw-output "$1" "$parts" | tr -d '\r'; }
-# The shell that comes with Git for Windows has the second one.
+# The shell that comes with Git for Windows has the second one. It has no unzip either, but the tar of Windows
+# itself reads such archives.
 if command -v shasum >/dev/null; then sums=(shasum -a 256); else sums=(sha256sum); fi
+unzip_to() {
+  if command -v unzip >/dev/null; then
+    unzip -q "$scratch/part" -d "$1"
+  else
+    "$(cygpath "$SYSTEMROOT")/System32/tar.exe" -xf "$scratch/part" -C "$1"
+  fi
+}
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 
@@ -39,7 +47,7 @@ case $1 in
     # There is nothing in it but the program.
     mkdir "$scratch/inside"
     case $archive in
-      *.zip) unzip -q "$scratch/part" -d "$scratch/inside" ;;
+      *.zip) unzip_to "$scratch/inside" ;;
       *) tar -xzf - -C "$scratch/inside" <"$scratch/part" ;;
     esac
     install -m 755 "$scratch"/inside/* "$3"

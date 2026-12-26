@@ -40,6 +40,28 @@ fn note<T: PartialEq>(list: &mut Vec<T>, value: Option<T>) {
     }
 }
 
+/// Somebody who looks at an example does not want to wait for half an hour.
+#[tokio::test]
+async fn half_an_hour_can_pass_at_once() {
+    let printer = printer(|options| {
+        options.scene = Scene::Printing;
+        options.speed = 0;
+    })
+    .await;
+    let mut line = Mqtt::new(&printer).await;
+    line.everything().await;
+    line.shows(|facts| (facts.layer, facts.left) == (Some(431), Some(27)))
+        .await;
+    printer.pass(20.0 * 60.0);
+    let facts = line.shows(|facts| facts.left == Some(7)).await;
+    assert_eq!(facts.phase, Some(Phase::Running));
+    printer.pass(10.0 * 60.0);
+    let facts = line
+        .shows(|facts| facts.phase == Some(Phase::Finished))
+        .await;
+    assert_eq!((facts.left, facts.layer), (Some(0), Some(500)));
+}
+
 #[tokio::test]
 async fn a_print_goes_from_the_file_to_the_video() {
     let printer = printer(|options| options.speed = 1200).await;

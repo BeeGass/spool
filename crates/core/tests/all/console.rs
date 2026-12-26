@@ -1573,6 +1573,22 @@ fn a_silent_printer_that_does_nothing_is_nobodys_worry() {
     assert_eq!(play.told(), [""; 0]);
 }
 
+/// A laptop that was closed for half an hour.
+#[test]
+fn a_computer_that_was_asleep_does_not_blame_the_printer() {
+    let mut play = Play::printing();
+    play.now = play.now.later(30 * 60_000);
+    play.silence(1);
+    assert!(
+        matches!(play.screen(), Screen::NoAnswer { .. }),
+        "what it knows is old, so nobody presses anything on it"
+    );
+    play.silence(5 * 60 - 1);
+    assert_eq!(play.told(), [""; 0]);
+    play.silence(1);
+    assert_eq!(play.told(), ["The printer isn’t answering"]);
+}
+
 #[test]
 fn a_restart_during_a_print_keeps_its_number_its_start_and_its_pauses() {
     let mut play = Play::at(18, 7);

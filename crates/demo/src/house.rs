@@ -237,9 +237,22 @@ impl House {
         format!("http://127.0.0.1:{}", self.port)
     }
 
-    /// Lets time pass at once.
+    /// Only the console's clock jumps. The printer knows nothing of it.
     pub fn skip(&self, minutes: u64) -> Result<(), Trouble> {
         self.clock.skip(minutes * 60_000);
+        self.guard.write()
+    }
+
+    /// Lets time pass for everybody, quickly and one step after the other. So the pages follow as in a film.
+    pub async fn pass(&self, minutes: u64) -> Result<(), Trouble> {
+        /// In seconds. The console asks a printer that says nothing for this long.
+        const STEP: u32 = 10;
+        const TAKES: Duration = Duration::from_millis(10);
+        for _ in 0..minutes * 60 / u64::from(STEP) {
+            self.clock.skip(u64::from(STEP) * 1000);
+            self.printer.pass(f64::from(STEP));
+            tokio::time::sleep(TAKES).await;
+        }
         self.guard.write()
     }
 

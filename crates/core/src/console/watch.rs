@@ -39,6 +39,10 @@ pub(super) struct Link {
     pub heard: Option<Now>,
     asked: bool,
     gave_up: bool,
+    /// When this computer has last looked, and how long it has waited in vain by then. The time in which it was
+    /// asleep itself is not in it, because that says nothing about the printer.
+    looked: Moment,
+    waited: u64,
     missed: bool,
     everything_at: Moment,
 }
@@ -84,6 +88,7 @@ impl Console {
         self.link.heard = Some(self.now);
         self.link.asked = false;
         self.link.gave_up = false;
+        self.link.waited = 0;
         self.link.missed = false;
     }
 
@@ -133,8 +138,13 @@ impl Console {
 
     /// An alert, if the printer has been silent for long although something is going on.
     pub(super) fn miss_the_printer(&mut self) {
-        let silence = self.now.up.since(self.silent_since().up);
-        if silence < MISSED_AFTER || self.link.missed || self.guard.off.is_some() {
+        // Somebody who is awake looks every second.
+        let passed = self.now.up.since(self.link.looked);
+        self.link.looked = self.now.up;
+        if passed < SILENT_AFTER {
+            self.link.waited += passed;
+        }
+        if self.link.waited < MISSED_AFTER || self.link.missed || self.guard.off.is_some() {
             return;
         }
         let print = self.print.as_ref().filter(|print| print.is_on());

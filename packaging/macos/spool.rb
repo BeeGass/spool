@@ -2,6 +2,8 @@
 class Spool < Formula
   desc "Private console for a Bambu Lab 3D printer: no account, no cloud"
   homepage "https://github.com/BeeGass/spool"
+  # Without this it would take the 64 of the processor's name for the version.
+  version "VERSION"
   license "MIT"
 
   on_macos do
@@ -61,10 +63,12 @@ class Spool < Formula
     assert_match version.to_s, shell_output("#{bin}/spool --version")
     port = free_port
     try = spawn bin/"spool", "try", "--port", port.to_s
-    sleep 5
-    assert_match "<title>", shell_output("curl --fail --silent http://127.0.0.1:#{port}/")
-  ensure
-    Process.kill("TERM", try)
-    Process.wait(try)
+    begin
+      sleep 5
+      assert_match "<title>", shell_output("curl --fail --silent http://127.0.0.1:#{port}/")
+    ensure
+      Process.kill("TERM", try)
+      Process.wait(try)
+    end
   end
 end

@@ -32,8 +32,12 @@ pub struct Wanted {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Typed {
     Alarm,
+    /// So many minutes.
     Skip(u64),
 }
+
+/// The longest time that can pass at once, in minutes.
+const DAY: u64 = 24 * 60;
 
 impl Wanted {
     pub fn read(given: Vec<Given>) -> Result<Self, Error> {
@@ -126,7 +130,7 @@ pub async fn run(wanted: Wanted) -> Result<(), Error> {
         while let Some(typed) = typed.recv().await {
             match typed {
                 Typed::Alarm => house.alarm()?,
-                Typed::Skip(minutes) => house.skip(minutes)?,
+                Typed::Skip(minutes) => house.pass(minutes).await?,
             }
         }
         // Without a keyboard it goes on until it is stopped.
@@ -156,7 +160,10 @@ fn typed(line: &str) -> Option<Typed> {
     let mut words = line.split_whitespace();
     match (words.next()?, words.next()) {
         ("alarm", None) => Some(Typed::Alarm),
-        ("skip", Some(minutes)) => minutes.parse().ok().map(Typed::Skip),
+        ("skip", Some(minutes)) => {
+            let minutes = minutes.parse().ok().filter(|minutes| *minutes <= DAY)?;
+            Some(Typed::Skip(minutes))
+        }
         _ => None,
     }
 }
@@ -189,7 +196,7 @@ mod tests {
     fn only_two_words_mean_something() {
         assert_eq!(typed("alarm"), Some(Typed::Alarm));
         assert_eq!(typed("  skip 20 "), Some(Typed::Skip(20)));
-        for other in ["", "skip", "skip soon", "alarm now", "print"] {
+        for other in ["", "skip", "skip soon", "skip 1441", "alarm now", "print"] {
             assert_eq!(typed(other), None, "{other}");
         }
     }

@@ -280,6 +280,11 @@ impl Pretend {
         self.shared.ports
     }
 
+    /// Lets so many seconds pass at once, and tells everybody how things stand then, with a complete report.
+    pub fn pass(&self, seconds: f64) {
+        self.shared.leap(seconds);
+    }
+
     /// Jumps into a state and tells everybody about it with a complete report.
     pub fn go_to(&self, scene: Scene) {
         self.shared.go_to(scene);
