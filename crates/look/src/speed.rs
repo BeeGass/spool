@@ -6,7 +6,7 @@ use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use pretend::Scene;
-use serde_json::{Value, json};
+use serde_json::Value;
 use tempfile::TempDir;
 use tokio::time::sleep;
 
@@ -19,7 +19,7 @@ use spool_demo::{Evening, House, Plan, Story, at};
 const SCRIPT: &str = include_str!("speed.js");
 
 /// The browser takes so many times longer for everything. That is slower than the phone.
-const SLOWER: u32 = 4;
+const SLOWER: f64 = 4.0;
 
 /// So many milliseconds the service seems to be away while a key is tried, which must not wait for it.
 const FAR_AWAY: u32 = 400;
@@ -249,9 +249,11 @@ async fn round(plan: &Plan, chrome: &Path, screen: Screen) -> Result<Round, Trou
 async fn phone(program: &Path, kept: TempDir, screen: Screen) -> Result<(Chrome, Tab), Trouble> {
     let chrome = Chrome::start_with(program, kept).await?;
     let tab = chrome.usual_tab().await?;
-    begin(&tab, screen, &Setup::default(), SCRIPT).await?;
-    let slower = json!({"rate": SLOWER});
-    tab.call("Emulation.setCPUThrottlingRate", slower).await?;
+    let setup = Setup {
+        slower: SLOWER,
+        ..Setup::default()
+    };
+    begin(&tab, screen, &setup, SCRIPT).await?;
     Ok((chrome, tab))
 }
 

@@ -7,6 +7,7 @@ use std::time::Duration;
 use js_sys::{Array, Object, Reflect};
 use leptos::prelude::{TimeoutHandle, window_event_listener_untyped};
 use leptos::prelude::{document, set_timeout_with_handle, window};
+use wasm_bindgen::closure::Closure;
 use wasm_bindgen::prelude::wasm_bindgen;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{Animation, Element, Event, HtmlElement, PointerEvent};
@@ -54,6 +55,7 @@ thread_local! {
     static TOUCH: RefCell<Touch> = RefCell::default();
     /// Whether the last touch was on the left half of the screen.
     static LEFT: Cell<bool> = const { Cell::new(false) };
+    static NO_SCROLL: Closure<dyn FnMut(Event)> = Closure::new(|event: Event| no_scroll(&event));
 }
 
 /// Whether the phone vibrates with the keys. Belongs to the phone, and is on until somebody switches it off.
@@ -133,6 +135,29 @@ pub fn released() {
     if let Some(part) = touch.part {
         mark(&part, false);
     }
+}
+
+/// For `touchmove` on everything that a finger pulls. The style sheet says already that nothing scrolls there,
+/// but Chrome still takes a flick for the beginning of a scroll, and swallows the next tap, because a tap stops
+/// one.
+pub fn no_scroll(event: &Event) {
+    if event.cancelable() {
+        event.prevent_default();
+    }
+}
+
+/// The same for a part that is pulled only at times. At other times nothing may listen there: the browser asks
+/// whoever listens before it scrolls, and begins late.
+pub fn pulls(part: &HtmlElement, is_pulled: bool) {
+    let done = NO_SCROLL.with(|listener| {
+        let listener = listener.as_ref().unchecked_ref();
+        if is_pulled {
+            part.add_event_listener_with_callback("touchmove", listener)
+        } else {
+            part.remove_event_listener_with_callback("touchmove", listener)
+        }
+    });
+    debug_assert!(done.is_ok());
 }
 
 /// Whether the last touch was on the left half of the screen.

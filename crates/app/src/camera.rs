@@ -20,7 +20,7 @@ use crate::parts::icon;
 use crate::signals::{Node, RwSignal, effect, memo};
 use crate::state::{App, Face, Link};
 use crate::zoom::Zoom;
-use crate::{fetch, phone};
+use crate::{feel, fetch, phone};
 
 /// Milliseconds without a touch after which the live picture ends.
 const REST: f64 = 10.0 * 60.0 * 1000.0;
@@ -379,9 +379,17 @@ pub fn lens(app: App, at: Place, class: &'static str, more: AnyView) -> AnyView 
         layout.track();
         zoom.end();
     });
+    let whole = Node::new();
+    effect(move || {
+        let is_pulled = closer.get();
+        if let Some(whole) = whole.get() {
+            feel::pulls(&whole, is_pulled);
+        }
+    });
     view! {
         <div
             class=format!("lens {class}")
+            node_ref=whole
             data-old=old
             data-closer=closer
             on:pointerdown=move |event| if closer.get_untracked() { zoom.down(&event) }

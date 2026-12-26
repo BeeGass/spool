@@ -351,6 +351,7 @@ pub fn panel(app: App) -> AnyView {
                 on:pointermove=move |event| host.moves(&event)
                 on:pointerup=move |event| host.up(&event)
                 on:pointercancel=move |event| host.up(&event)
+                on:touchmove=move |event| feel::no_scroll(&event)
             >
                 <div class="grip" aria-hidden="true"></div>
                 {content}

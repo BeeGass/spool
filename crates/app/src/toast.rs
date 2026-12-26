@@ -277,6 +277,7 @@ pub fn toast(app: App) -> AnyView {
                 on:pointermove=move |event| host.moves(&event)
                 on:pointerup=move |event| host.up(&event)
                 on:pointercancel=move |event| host.up(&event)
+                on:touchmove=move |event| feel::no_scroll(&event)
             >
                 {icon_of(sign)}
                 <span class="grow stack">

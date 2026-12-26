@@ -464,6 +464,8 @@ pub struct Setup {
     pub locale: String,
     /// The size of the letters, in percent of the usual one.
     pub letters: u32,
+    /// The browser takes so many times longer for everything.
+    pub slower: f64,
 }
 
 impl Default for Setup {
@@ -472,6 +474,7 @@ impl Default for Setup {
             sharp: 2.0,
             locale: "en-GB".into(),
             letters: USUAL,
+            slower: 1.0,
         }
     }
 }
@@ -637,6 +640,8 @@ pub async fn begin(tab: &Tab, screen: Screen, setup: &Setup, script: &str) -> Re
     let script = json!({"source": script});
     tab.call("Page.addScriptToEvaluateOnNewDocument", script)
         .await?;
+    let slower = json!({"rate": setup.slower});
+    tab.call("Emulation.setCPUThrottlingRate", slower).await?;
     tab.screen(screen, setup.sharp).await
 }
 

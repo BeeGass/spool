@@ -26,7 +26,7 @@ Checks the pages of SPOOL in Chrome, with a printer made of software. `cargo pac
 cargo look pages  [--out <folder>] [--only <page>]… [--screen <name>]… [--in <look>]…
                   [--letters <100>] [--locale <en-GB>] [--sharp <2>] [--at-once <3>]
 cargo look speed  [--screen <name>]… [--rounds <3>]
-cargo look touch  [--only <play>]… [--screen <name>]… [--at-once <3>]
+cargo look touch  [--only <play>]… [--screen <name>]… [--at-once <3>] [--slower <1>]
 
   --pages    what `cargo pack` has made, if it is not in target/app
   --texts    the printer's own texts
@@ -37,6 +37,7 @@ cargo look touch  [--only <play>]… [--screen <name>]… [--at-once <3>]
   --in       dark or daylight
   --letters  their size in percent of the usual one, as somebody can set it on the phone
   --locale   Android's language: en-US has 9:34 PM in place of 21:34
+  --slower   the browser takes so many times longer for everything
   --rounds   how often everything is measured. The middle one counts
   --go2rtc, --ffmpeg, --chrome   programs that are not on the PATH
 ";
@@ -112,6 +113,7 @@ fn asked() -> Result<Option<Asked>, Trouble> {
             Long("letters") => wanted.setup.letters = given.value()?.parse()?,
             Long("locale") => wanted.setup.locale = given.value()?.string()?,
             Long("sharp") => wanted.setup.sharp = given.value()?.parse()?,
+            Long("slower") => wanted.setup.slower = given.value()?.parse()?,
             Long("at-once") => wanted.at_once = given.value()?.parse()?,
             Long("rounds") => rounds = given.value()?.parse()?,
             Short('h') | Long("help") => return Ok(None),

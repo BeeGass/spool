@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use leptos::prelude::*;
 use spool_core::texts::Text;
-use web_sys::{HtmlElement, KeyboardEvent, PointerEvent};
+use web_sys::{Event, HtmlElement, KeyboardEvent, PointerEvent};
 
 use crate::borrowed::{fixed, within};
 use crate::feel;
@@ -270,6 +270,7 @@ impl Scale {
                 on:pointermove=move |event| draw.moves(&event, place)
                 on:pointerup=move |event| draw.up(&event, place)
                 on:pointercancel=move |event| draw.cancel(&event)
+                on:touchmove=move |event| draw.keeps(&event)
                 on:keydown=move |event| if let Some(by) = arrows(&event) { step(by) }
             >{inside}</div>
         }
@@ -484,6 +485,7 @@ impl Adjust {
                         self.next.stop();
                         self.held.set(None);
                     }
+                    on:touchmove=move |event| feel::no_scroll(&event)
                     on:click=move |event| {
                         // From a keyboard. A finger has done it already.
                         if event.detail() == 0 {
@@ -612,6 +614,7 @@ impl Adjust {
                 on:pointermove=move |event| draw.moves(&event, place)
                 on:pointerup=move |event| draw.up(&event, place)
                 on:pointercancel=move |event| draw.cancel(&event)
+                on:touchmove=move |event| draw.keeps(&event)
                 on:keydown=move |event| self.typed(&event)
             >{inside}</div>
         }
@@ -712,6 +715,13 @@ impl Draw {
             drop(captured);
         }
         self.tell(Drawn::To(along(&scale, event)));
+    }
+
+    /// A finger that draws scrolls nothing. One that goes up or down does.
+    pub fn keeps(self, event: &Event) {
+        if self.finger.get().is_some_and(|finger| finger.draws) {
+            feel::no_scroll(event);
+        }
     }
 
     pub fn up(self, event: &PointerEvent, scale: Node) {

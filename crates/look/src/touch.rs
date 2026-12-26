@@ -312,8 +312,15 @@ impl Hand<'_> {
         self.up().await?;
         self.soon("it comes down again", "touch.panel() === 0")
             .await?;
-        self.flick(grip, 150.0).await?;
+        self.flick(grip, 0.0, 150.0).await?;
         self.soon("a flick closes it", "!touch.is_open()").await?;
+        // The browser must not take the flick for a scroll, because a tap would only stop that.
+        self.tap("Stop").await?;
+        self.soon("a tap right after the flick counts", "touch.is_open()")
+            .await?;
+        self.tap("Keep printing").await?;
+        self.soon("the answer closes it", "!touch.is_open()")
+            .await?;
         self.printing().await
     }
 
@@ -349,7 +356,7 @@ impl Hand<'_> {
             .await?;
         let grip = self.point("touch.grip()").await?;
         self.slower(SLOW).await?;
-        self.flick(grip, 60.0).await?;
+        self.flick(grip, 0.0, 60.0).await?;
         // It goes on for a moment. The key is still on the screen then.
         self.soon("it is on its way out", "touch.panel() > 70")
             .await?;
@@ -374,7 +381,7 @@ impl Hand<'_> {
         self.soon("it is back", "touch.is_open() && touch.panel() === 0")
             .await?;
 
-        self.flick(grip, 60.0).await?;
+        self.flick(grip, 0.0, 60.0).await?;
         self.soon("it is on its way out again", "touch.panel() > 70")
             .await?;
         self.tap("Stop the print").await?;
@@ -407,7 +414,7 @@ impl Hand<'_> {
 
         self.tap("Unload").await?;
         self.soon("it comes again", SHOWN).await?;
-        self.flick(on, 75.0).await?;
+        self.flick(on, 0.0, 75.0).await?;
         self.soon("a flick takes it away", "!touch.notice()")
             .await?;
 
@@ -481,6 +488,11 @@ impl Hand<'_> {
         self.tap_at(begin).await?;
         self.sent(&["set_nozzle_temp"]).await?;
         self.now("a finger that goes up or taps sets nothing", &set)
+            .await?;
+
+        self.flick(begin, 90.0, 0.0).await?;
+        self.tap("Files").await?;
+        self.soon("a tap right after it counts", "touch.tab() === 'Files'")
             .await
     }
 
@@ -544,7 +556,17 @@ impl Hand<'_> {
             self.soon(what, &format!("touch.picture()[0] {seen}"))
                 .await?;
         }
-        Ok(())
+
+        self.twice(middle).await?;
+        self.soon("two taps bring it closer again", "touch.picture()[0] > 2.4")
+            .await?;
+        self.flick(middle, -80.0, 0.0).await?;
+        self.tap("Close the full picture").await?;
+        self.soon(
+            "a tap right after it was thrown closes it",
+            "location.pathname === '/'",
+        )
+        .await
     }
 
     /// A finger next to a small part means that part. The key says its number before anything happens.
@@ -955,10 +977,11 @@ impl Hand<'_> {
         Ok(())
     }
 
-    /// Throws something down, in only a few steps: each one takes its time here, and a finger is fast.
-    async fn flick(&self, at: Point, way: f64) -> Result<(), Trouble> {
+    /// Throws something so many pixels to the right and down, in only a few steps: each one takes its time
+    /// here, and a finger is fast.
+    async fn flick(&self, at: Point, right: f64, down: f64) -> Result<(), Trouble> {
         self.down(at).await?;
-        self.throw(at, from(at, 0.0, way), 3).await?;
+        self.throw(at, from(at, right, down), 3).await?;
         self.up().await
     }
 
