@@ -24,6 +24,7 @@ A private console for a Bambu Lab printer: no account, no cloud, on your own har
 
 For the service:
   --config <file>            Reads options from a file first. A line in it looks like: port = 8092
+                             Without it, it looks for spool.conf in the folder where everything is kept
   --open                     Opens the app in the browser
   --port <number>            Where it listens on this computer, 8092
   --printer <address>        Where the printer is, if that never changes. Otherwise the app asks for it

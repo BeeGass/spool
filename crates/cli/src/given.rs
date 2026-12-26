@@ -58,11 +58,12 @@ impl Given {
     }
 }
 
-/// Reads the command line, and the file if `--config` names one.
+/// Reads the command line, and before that the file: the one that `--config` names, or else `spool.conf` in the
+/// folder where everything is kept.
 pub fn read(words: impl IntoIterator<Item = OsString>) -> Result<Asked, Error> {
     let mut command = None;
     let mut line = Vec::new();
-    let mut file = Vec::new();
+    let mut named = None;
     let mut words = lexopt::Parser::from_iter(words);
     while let Some(word) = words.next()? {
         let name = match word {
@@ -81,13 +82,25 @@ pub fn read(words: impl IntoIterator<Item = OsString>) -> Result<Asked, Error> {
             words.value()?
         };
         if name == "config" {
-            file = in_file(Path::new(&value))?;
+            named = Some(PathBuf::from(value));
         } else {
             line.push(Given { name, value });
         }
     }
-    file.append(&mut line);
-    Ok(Asked::Run(command, file))
+    // An example has nothing that lasts, so only the service looks there by itself.
+    let file = match named {
+        None if command.is_none() => usual_file(&line),
+        named => named,
+    };
+    let mut given = file.map_or_else(|| Ok(Vec::new()), |file| in_file(&file))?;
+    given.append(&mut line);
+    Ok(Asked::Run(command, given))
+}
+
+fn usual_file(line: &[Given]) -> Option<PathBuf> {
+    let told = line.iter().rfind(|given| given.name == "state");
+    let folder = told.map_or_else(places::state, |given| Some(PathBuf::from(&given.value)))?;
+    Some(folder.join("spool.conf")).filter(|file| file.is_file())
 }
 
 fn in_file(file: &Path) -> Result<Vec<Given>, Error> {
@@ -174,6 +187,30 @@ mod tests {
             let said = in_file(&file).expect_err("no sense").to_string();
             assert!(said.contains(expected), "{said}");
         }
+    }
+
+    /// The start menu and Homebrew start it without any words.
+    #[test]
+    fn the_file_in_the_usual_folder_does_not_have_to_be_named() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let state = folder.path().display();
+        let line = [given("state", &state.to_string())];
+        let without = asked(&format!("--state {state}")).expect("nothing is there");
+        assert_eq!(without, Asked::Run(None, line.to_vec()));
+
+        fs::write(folder.path().join("spool.conf"), "port = 8000\n").expect("written");
+        let with = asked(&format!("--state {state}")).expect("it makes sense");
+        let expected = [&[given("port", "8000")], &line[..]].concat();
+        assert_eq!(with, Asked::Run(None, expected));
+
+        let other = folder.path().join("other.conf");
+        fs::write(&other, "port = 9000\n").expect("written");
+        let named = asked(&format!("--config {} --state {state}", other.display()));
+        let expected = [&[given("port", "9000")], &line[..]].concat();
+        assert_eq!(named.expect("it makes sense"), Asked::Run(None, expected));
+
+        let example = asked(&format!("try --state {state}")).expect("it makes sense");
+        assert_eq!(example, Asked::Run(Some("try".into()), line.to_vec()));
     }
 
     #[test]
