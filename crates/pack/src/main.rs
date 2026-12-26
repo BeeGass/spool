@@ -62,6 +62,7 @@ fn run(asked: Asked) -> Result<bool, Trouble> {
     let pages = asked
         .pages
         .unwrap_or_else(|| root.join("crates/app/static"));
+    let is_ours = asked.out.is_none();
     let out = asked.out.unwrap_or_else(|| root.join("target/app"));
     let packed = pack(&Sources {
         wasm: &wasm,
@@ -70,6 +71,7 @@ fn run(asked: Asked) -> Result<bool, Trouble> {
             .as_ref()
             .map(|(wasm_opt, esbuild)| Tools { wasm_opt, esbuild }),
         out: &out,
+        is_ours,
     })?;
     tell(&packed);
     if tools.is_none() {

@@ -495,11 +495,16 @@ in
             wait_for_reading(".off == null and .wifi")
 
         with subtest("the second wall holds, and switches the Wi-Fi off"):
+            # The kernel tells the times of the tries in whole seconds. So the ones that get past have to come
+            # clearly later than those before.
+            printer.succeed("systemctl stop flood.service")
+            time.sleep(4)
             broken_at = int(host.succeed("date +%s%3N"))
             host.succeed(
                 "nft flush chain inet spool_guard first_wall",
                 "nft flush set inet spool_guard tries",
             )
+            printer.succeed(flood)
             wifi_is("inactive", timeout=15)
             host.succeed(f"test -e {KEPT}/off")
             wait_for_reading(".off != null and (.wifi | not)")
@@ -511,7 +516,8 @@ in
             assert off["home"] > 0 and off["internet"] > 0, off
             assert off["home"] + off["internet"] == off["packets"], off
             # What it had tried before that is still there for a day.
-            tries = {(one["to"], one["port"]): one["kind"] for one in said["tries"] if one["at"] > broken_at}
+            past = [one for one in said["tries"] if one["at"] > broken_at - 2000]
+            tries = {(one["to"], one["port"]): one["kind"] for one in past}
             assert tries == {(HOME, 5000): "home", (INTERNET, 5000): "internet"}, tries
 
             printer.succeed("systemctl stop flood.service")

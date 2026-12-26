@@ -12,9 +12,10 @@ readonly KEPT=/var/lib/spool-wifi
 step() { printf '\n== %s\n' "$1"; }
 fail() {
   echo "FAILED: $1" >&2
-  journalctl --no-pager --lines=60 --unit='spool*' >&2
   exit 1
 }
+# Whatever it was that ended this, what the programs have written says more.
+trap '[ $? -eq 0 ] || journalctl --no-pager --lines=60 --unit="spool*" >&2' EXIT
 # until_it <seconds> <what> <command...>
 until_it() {
   local seconds=$1 what=$2
@@ -115,8 +116,15 @@ if runuser -u spool -- busybox nc -w 2 "$router" 53 </dev/null >/dev/null 2>&1; 
 
 step "A hole in the first wall switches the Wi-Fi off"
 nft flush chain inet spool_guard first_wall
-in_printer busybox nc -w 2 1.1.1.1 443 </dev/null >/dev/null 2>&1 || true
+# What the console has just tried ends the watcher, and the Wi-Fi with it until both are back. So the printer
+# tries again and again.
+gets_past() {
+  in_printer busybox nc -w 1 1.1.1.1 443 </dev/null
+  [ -s $KEPT/off ]
+}
+until_it 60 "nobody has raised the alarm" gets_past
 until_it 20 "the Wi-Fi is still on" sh -c "! systemctl is-active --quiet spool-wifi.service"
 jq . $KEPT/off
+[ "$(jq .packets $KEPT/off)" -gt 0 ] || fail "the alarm has another reason"
 
 step "All of it works."

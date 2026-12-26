@@ -61,6 +61,9 @@ pub struct Sources<'a> {
     /// They make everything small. Without them the result is only for trying out.
     pub tools: Option<Tools<'a>>,
     pub out: &'a Path,
+    /// Nobody else puts anything into `out`, so everything in it can go. A build cache may bring back only a
+    /// part of an earlier result, which cannot be recognised any more.
+    pub is_ours: bool,
 }
 
 /// What came out: names and sizes, plain and packed.
@@ -237,14 +240,14 @@ fn has_weight(name: &str) -> bool {
         && name != "sw.js"
 }
 
-/// Removes an earlier result, and nothing else.
-fn make_room(out: &Path) -> Result<(), Trouble> {
+/// Removes an earlier result, and nothing else if the folder is somebody's.
+fn make_room(out: &Path, is_ours: bool) -> Result<(), Trouble> {
     if !out.exists() {
         return Ok(());
     }
-    let ours = out.join("a").is_dir() && out.join("sw.js").is_file();
+    let earlier = out.join("a").is_dir() && out.join("sw.js").is_file();
     let empty = fs::read_dir(out).map_err(at(out))?.next().is_none();
-    if !ours && !empty {
+    if !is_ours && !earlier && !empty {
         return Err(Trouble::NotOurs(out.to_owned()));
     }
     fs::remove_dir_all(out).map_err(at(out))
@@ -304,7 +307,7 @@ pub fn pack(from: &Sources<'_>) -> Result<Packed, Trouble> {
 }
 
 fn write(from: &Sources<'_>, files: &Files) -> Result<Packed, Trouble> {
-    make_room(from.out)?;
+    make_room(from.out, from.is_ours)?;
     let folder = from.out.join("a");
     fs::create_dir_all(&folder).map_err(at(&folder))?;
     let keep = |path: PathBuf, content: &[u8]| fs::write(&path, content).map_err(at(&path));
@@ -375,5 +378,18 @@ mod tests {
         let mut again = Vec::new();
         brotli::BrotliDecompress(&mut packed.as_slice(), &mut again).expect("it was just packed");
         assert_eq!(again, content);
+    }
+
+    #[test]
+    fn only_a_folder_of_its_own_is_emptied_whatever_is_in_it() -> io::Result<()> {
+        let place = tempfile::tempdir()?;
+        let out = place.path().join("app");
+        fs::create_dir_all(out.join("a"))?;
+        fs::write(out.join("letter.txt"), "Dear Sir")?;
+        assert!(matches!(make_room(&out, false), Err(Trouble::NotOurs(_))));
+        assert!(out.join("letter.txt").exists());
+        // The rest of an earlier result, as a build cache can bring it back.
+        assert!(make_room(&out, true).is_ok() && !out.exists());
+        Ok(())
     }
 }
