@@ -286,7 +286,7 @@ fn is_near(address: &IpAddr) -> bool {
     match address {
         IpAddr::V4(address) => {
             let [first, second, ..] = address.octets();
-            // The third are the addresses that a tailnet hands out.
+            // The third are the addresses that a VPN such as Tailscale hands out.
             address.is_private()
                 || address.is_link_local()
                 || (first == 100 && (64..128).contains(&second))

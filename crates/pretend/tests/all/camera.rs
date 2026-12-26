@@ -13,12 +13,29 @@ use crate::clients::{Mqtt, PATIENCE, ffmpeg, printer};
 const WIDTH: usize = 1280;
 const HEIGHT: usize = 720;
 
+/// The printer has signed its certificate itself. ffmpeg has to be told that this is fine since version 8.
+/// Earlier ones never ask, and do not know the option.
+async fn trusting() -> &'static [&'static str] {
+    let help = Command::new(ffmpeg())
+        .args(["-loglevel", "error", "-h", "demuxer=rtsp"])
+        .stdin(Stdio::null())
+        .output()
+        .await
+        .expect("ffmpeg is there");
+    if String::from_utf8_lossy(&help.stdout).contains(" -tls_verify ") {
+        &["-tls_verify", "0"]
+    } else {
+        &[]
+    }
+}
+
 /// So many pictures in shades of grey, or the reason why there are none.
 async fn watch(printer: &Pretend, code: &str, pictures: usize) -> Result<Vec<u8>, String> {
     let port = printer.ports().camera;
     let address = format!("rtsps://bblp:{code}@127.0.0.1:{port}/streaming/live/1");
     let run = Command::new(ffmpeg())
-        .args(["-loglevel", "error", "-tls_verify", "0"])
+        .args(["-loglevel", "error"])
+        .args(trusting().await)
         .args(["-rtsp_transport", "tcp", "-i", &address])
         .args(["-frames:v", &pictures.to_string()])
         .args(["-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"])

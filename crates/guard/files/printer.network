@@ -1,5 +1,5 @@
 # The 3D printer's own network. The printer gets one address, and nothing that leads further: no router, no
-# name server, no time server.
+# name server, no time server. It is not told this machine's name either.
 [Match]
 Name=printer0
 
@@ -14,6 +14,8 @@ IPv4Forwarding=no
 IPv6AcceptRA=no
 LinkLocalAddressing=no
 EmitLLDP=no
+LLMNR=no
+MulticastDNS=no
 
 [DHCPServer]
 PoolOffset=2

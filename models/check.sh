@@ -23,7 +23,7 @@ model() {
       ;;
     *) label="without $what" && sed "s/^  $what = TRUE\$/  $what = FALSE/" "$settings" >"$scratch/$module.cfg" ;;
   esac
-  (cd "$scratch" && JAVA_TOOL_OPTIONS=-Xmx1500m nice -n 15 tlc -workers 2 -deadlock -noGenerateSpecTE "$module.tla") \
+  (cd "$scratch" && JAVA_TOOL_OPTIONS=-Xmx1500m nice -n 15 tlc -workers 2 -deadlock "$module.tla") \
     >"$scratch/out" 2>&1 || code=$?
   case $code in
     0)
@@ -64,6 +64,9 @@ if [[ ${1:-} == --one ]]; then
   case $2 in *.lean) proof "$2" ;; *) model "$2" "$3" ;; esac
   exit
 fi
+
+# elan loads Lean when it is needed for the first time, and says so. That is not a result.
+lean --version >/dev/null 2>&1 || { echo "check.sh: lean does not start" >&2 && exit 1; }
 
 {
   # The long ones first, so that nothing has to wait for them at the end.

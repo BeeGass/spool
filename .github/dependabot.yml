@@ -5,6 +5,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # A version that somebody has tampered with is usually found within days.
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: build(deps)
     labels: [dependencies]
@@ -20,6 +23,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: ci(deps)
     labels: [dependencies]
@@ -32,6 +37,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: build(deps)
     labels: [dependencies]

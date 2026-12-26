@@ -252,10 +252,18 @@ impl Chrome {
         Ok(tab)
     }
 
-    pub async fn end(mut self) -> Result<(), Trouble> {
-        self.child.kill().await?;
-        self.folder.close()?;
-        Ok(())
+    /// Closes it, and leaves nothing behind. Its helpers can still write something for a moment after it has
+    /// gone.
+    pub async fn end(self) -> Result<(), Trouble> {
+        let folder = self.close().await?.keep();
+        let gone = async {
+            while tokio::fs::remove_dir_all(&folder).await.is_err() {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+        };
+        tokio::time::timeout(PATIENCE, gone)
+            .await
+            .map_err(|_| Trouble::Browser(format!("{} is still there", folder.display())))
     }
 
     /// Closes it the way somebody would, and hands over what it has kept.

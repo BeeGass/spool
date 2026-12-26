@@ -225,7 +225,7 @@ const SEARCHES: &str = "(() => {
 })()";
 
 /// The first part of the shared file is there already.
-const UNDER_WAY: &str = "/^[1-6]\\.\\d of 6\\.3 MB/.test(document.querySelector('.arriving .scale')?.getAttribute('aria-label'))";
+const UNDER_WAY: &str = "/^(0\\.[1-9]|[1-6]\\.\\d) of 6\\.3 MB/.test(document.querySelector('.arriving .scale')?.getAttribute('aria-label'))";
 
 /// The service has read the shared file, and there is nothing in it.
 const REFUSED: &str =
@@ -321,9 +321,10 @@ pub fn cases() -> Vec<Case> {
         case("files-delete", "/files", ready, Scene::Ready)
             .then([Run("look.open('hinge-bracket')"), Tap("Delete this file")]),
         case("files-add", "/files/add", ready, Scene::Ready).scrolls(),
-        // It has to be under way until the last picture is taken, also on a computer that is busy.
+        // It has to be under way until the last picture is taken, also on a computer that is busy. This way it
+        // takes a minute and three quarters. A slower rate later on would not change what is already going.
         case("files-arriving", "/files/add", ready, Scene::Ready)
-            .then([Slow(200_000), Run(SHARES), Until(UNDER_WAY)])
+            .then([Slow(60_000), Run(SHARES), Until(UNDER_WAY)])
             .scrolls(),
         case("files-refused", "/files/add", ready, Scene::Ready)
             .then([Run(SHARES), Until(REFUSED)])

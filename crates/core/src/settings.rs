@@ -11,7 +11,7 @@ pub struct Settings {
     pub finished: bool,
     pub bed_cool: bool,
     pub no_answer: bool,
-    /// Whether an alert brings a picture. Everybody in the tailnet can read the alerts.
+    /// Whether an alert brings a picture. Everybody who reads the topic sees it.
     pub picture: bool,
     /// Minutes until heat that was set by hand goes off.
     pub heat_minutes: u8,

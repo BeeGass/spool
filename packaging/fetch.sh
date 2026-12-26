@@ -9,13 +9,15 @@ set -euo pipefail
 
 parts=$(dirname "${BASH_SOURCE[0]}")/parts.json
 part() { jq --exit-status --raw-output "$1" "$parts" | tr -d '\r'; }
+# The shell that comes with Git for Windows has the second one.
+if command -v shasum >/dev/null; then sums=(shasum -a 256); else sums=(sha256sum); fi
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 
 # fetch <address> <sha256>
 fetch() {
   curl --fail --silent --show-error --location --retry 3 --output "$scratch/part" "$1"
-  (cd "$scratch" && echo "$2  part" | shasum -a 256 --check --quiet)
+  (cd "$scratch" && echo "$2  part" | "${sums[@]}" --check --quiet)
 }
 
 case $1 in

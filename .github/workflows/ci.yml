@@ -69,10 +69,12 @@ jobs:
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Build it, and weigh what a phone has to load
+        id: pack
         run: nix develop --command cargo pack
       - name: Every page, on every screen, in both looks
         run: nix develop --command cargo look pages --at-once 3
       - name: With fingers
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
         run: nix develop --command cargo look touch --at-once 2
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -104,8 +106,10 @@ jobs:
       - name: The rules, as the kernel reads them
         run: nix build --print-build-logs .#checks.x86_64-linux.rules
       - name: A printer that tries everything to get out
+        if: ${{ !cancelled() }}
         run: nix build --print-build-logs .#checks.x86_64-linux.guard
       - name: Its Wi-Fi, with simulated radios
+        if: ${{ !cancelled() }}
         run: nix build --print-build-logs .#checks.x86_64-linux.wifi
 
   packages:
