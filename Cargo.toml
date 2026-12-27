@@ -50,7 +50,7 @@ walrus = "0.29"
 wasm-bindgen = "=0.2.131"
 wasm-bindgen-cli-support = "=0.2.131"
 wasm-bindgen-futures = "0.4"
-wasm-encoder = { version = "0.245", features = ["wasmparser"] }
+wasm-encoder = { version = "0.264", features = ["wasmparser"] }
 wasmparser = "0.245"
 web-sys = "0.3"
 webpki-roots = "1"
