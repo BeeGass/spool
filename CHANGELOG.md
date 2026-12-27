@@ -4,9 +4,9 @@ What has changed for the people who use SPOOL. The versions follow [semantic ver
 
 ## Unreleased
 
-- 2026-12-26 -- When a copy to the stick breaks off, the app says how much has arrived. It used to say how much had been sent, which could be the whole file
-- 2026-12-26 -- Once the bed is cool, the page says so and stops waiting for it at the same moment, and not up to a second apart
-- 2026-12-26 -- `GET /app/still` answers with 204 as long as there is no picture, and no longer with 404, which browsers write down as a mistake
+- 2026-12-26 -- When a copy breaks off, the app shows the byte count reported by the stick. If the printer refuses a replacement, an older file of the same size cannot start in its place
+- 2026-12-26 -- The page and the cool bed alert now follow the same temperature reading. After a lost connection they wait for the printer to report the temperature again
+- 2026-12-26 -- Until the first picture arrives, `GET /app/still` answers with 204 and asks the browser to discard the empty response
 
 ## 0.1.0 -- 2026-12-26
 

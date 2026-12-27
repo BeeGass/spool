@@ -363,10 +363,19 @@ impl Work {
                 self.throw_away(path);
                 End::Stopped
             }
+            Err(Error::Incomplete(arrived)) => {
+                self.throw_away(path);
+                End::Broke(arrived.min(file.size))
+            }
             Err(error) => {
                 self.complain(&error);
+                let sent = done.into_inner();
+                // A refused copy or a failure before the first write can leave somebody else's file here.
+                if matches!(error, Error::No(..)) || sent == 0 {
+                    return End::Broke(0);
+                }
                 self.throw_away(path);
-                End::Broke(done.into_inner().min(file.size))
+                End::Broke(sent.min(file.size))
             }
         }
     }
@@ -398,7 +407,8 @@ impl Work {
             (copy.name.as_str(), copy.fingerprint.as_str(), copy.size)
                 == (file.on_stick.as_str(), content, file.size)
         });
-        if there && files.size(path).await? == Some(file.size) {
+        let before = files.size(path).await?;
+        if there && before == Some(file.size) {
             self.change(|known| known.remove.retain(|remove| remove != path));
             return Ok(true);
         }
@@ -414,7 +424,7 @@ impl Work {
         let from = File::open(self.task.store.file(&file.id)).await?;
         let mut tell = tokio::time::interval(TELL_EVERY);
         let copied = {
-            let mut copying = std::pin::pin!(files.store(path, from, done));
+            let mut copying = std::pin::pin!(files.store(path, from, before, done));
             loop {
                 select! {
                     copied = &mut copying => break Some(copied),
@@ -438,11 +448,9 @@ impl Work {
         let Some(copied) = copied else {
             return Ok(false);
         };
-        copied?;
-        let size = files.size(path).await?;
-        if size != Some(file.size) {
-            done.store(size.unwrap_or(0), Ordering::Relaxed);
-            return Err(Error::Broke(io::ErrorKind::UnexpectedEof.into()));
+        let arrived = copied?;
+        if arrived != file.size || done.load(Ordering::Relaxed) != file.size {
+            return Err(Error::Incomplete(arrived));
         }
         self.change(|known| {
             known.copied.push(Copied {
@@ -638,8 +646,10 @@ fn holds_up(view: &View) -> (bool, Option<u64>) {
 
 /// Whether a small file can be written, found and deleted.
 async fn leaves_no_trace(files: &mut Files) -> Result<bool, Error> {
-    files.store(TEST, TEST_CONTENT, &AtomicU64::new(0)).await?;
-    let written = files.size(TEST).await? == Some(TEST_CONTENT.len() as u64);
+    let before = files.size(TEST).await?;
+    let sent = AtomicU64::new(0);
+    let arrived = files.store(TEST, TEST_CONTENT, before, &sent).await?;
+    let written = arrived == TEST_CONTENT.len() as u64 && sent.into_inner() == arrived;
     Ok(files.delete(TEST).await? && written)
 }
 

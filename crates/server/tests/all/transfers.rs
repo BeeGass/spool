@@ -217,10 +217,10 @@ async fn half_a_file_is_never_printed() {
         .until("a clean stick", |house| house.printer.stick().is_empty())
         .await;
 
-    // "Try again"
+    // On the next try the printer hangs up just after the last byte and still says 426.
     house
         .printer
-        .habits(|habits| habits.cut_transfer_after = None);
+        .habits(|habits| habits.cut_transfer_after = Some(size));
     let file = view.newest.expect("a file").id;
     phone
         .press(0, start(file))
@@ -231,6 +231,48 @@ async fn half_a_file_is_never_printed() {
     })
     .await;
     assert_eq!(sizes(&house, "knurled-knob.gcode.3mf"), Some(size));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_copy_cannot_start_an_old_file_of_the_same_size() {
+    check_replacement(true).await;
+    check_replacement(false).await;
+}
+
+async fn check_replacement(refused: bool) {
+    let house = House::with(Plan {
+        files: vec!["knurled-knob"],
+        ..Plan::default()
+    })
+    .await;
+    let file = sample("knurled-knob");
+    let size = file.content.len() as u64;
+    house
+        .printer
+        .put_on_stick(file.name, &vec![0; file.content.len()]);
+    house.printer.habits(|habits| {
+        if refused {
+            habits
+                .refuse
+                .insert("STOR".into(), pretend::Refusal::default());
+        } else {
+            // A 426 and an unchanged size could mean the old file is still there.
+            habits.cut_transfer_after = Some(size);
+        }
+    });
+    let phone = house.phone();
+    let (mut page, ..) = begin(&phone).await;
+    let view = page
+        .until("the answer", |view| {
+            view.failed().is_some() || (view.is_printing() && view.doing.is_empty())
+        })
+        .await;
+    assert_eq!(
+        view.failed().map(|(_, failure)| failure),
+        Some(&Failure::CopyingStopped { done: 0, of: size })
+    );
+    assert!(house.commands().is_empty());
+    assert_eq!(sizes(&house, file.name), Some(size));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

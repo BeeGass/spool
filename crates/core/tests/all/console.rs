@@ -490,6 +490,21 @@ fn the_cool_bed_and_the_wish_for_it_change_together() {
     .expect("always");
     play.says(json!({"gcode_state": "FINISH"}));
     assert_eq!(play.view().wishes, [Wish::BedCool]);
+    assert_eq!(play.told(), ["globe-trophy is finished"]);
+
+    // The first report after a reconnect can be just the state of the print.
+    play.connect();
+    play.says(json!({"gcode_state": "FINISH"}));
+    play.wait(1);
+    assert_eq!(play.view().wishes, [Wish::BedCool]);
+    assert!(matches!(
+        play.screen(),
+        Screen::Finished { cool: false, .. }
+    ));
+    play.says(heat([200, 0], [60, 0]));
+    assert_eq!(play.view().wishes, [Wish::BedCool]);
+    assert!(play.told().is_empty());
+
     play.says(heat([40, 0], [29, 0]));
     // At once, and not only with the next second.
     let view = play.view();
@@ -499,7 +514,7 @@ fn the_cool_bed_and_the_wish_for_it_change_together() {
         view.screen
     );
     assert_eq!(view.wishes, []);
-    assert_eq!(play.told(), ["globe-trophy is finished", "The bed is cool"]);
+    assert_eq!(play.told(), ["The bed is cool"]);
 }
 
 #[test]

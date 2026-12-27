@@ -63,7 +63,7 @@ pub async fn still(State(web): State<Shared>, Query(which): Query<Which>) -> Res
     };
     let Some(photo) = photo else {
         // No mistake, only too early. A browser would write a 404 down as one.
-        return StatusCode::NO_CONTENT.into_response();
+        return (StatusCode::NO_CONTENT, [(CACHE_CONTROL, "no-store")]).into_response();
     };
     let keep = if which.at == Some(photo.at.0) {
         "private, max-age=86400, immutable"
