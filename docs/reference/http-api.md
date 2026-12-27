@@ -43,7 +43,7 @@ Types are those in `core`. Bodies are in the form of [postcard](https://docs.rs/
 | `GET`, `POST /app/first-start`, `POST …/finish` | Access code, serial number, address | The five lines of "Connect the printer" |
 | `GET`, `POST /app/key` | | The address and the key for OrcaSlicer. `POST` makes a new key |
 
-An `<id>` is made from the content of the file and the number of the plate. So a file that is sent twice stays one entry.
+An `<id>` is made from the content of the file and the number of the plate. So a file that is sent twice stays one entry. When an upload or deletion succeeds, the next request for the log already includes the change.
 
 ## For OrcaSlicer
 

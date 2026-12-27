@@ -98,15 +98,11 @@ pub async fn delete_file(State(web): State<Shared>, Path(id): Path<FileId>) -> R
     if removed.whole {
         web.stick.remove_copy(&file.on_stick, fingerprint(&id));
     }
-    let files = web.shelf.all();
     let name = file.name.clone();
-    web.keeper
-        .tell(move |console, now| {
-            console.set_files(files);
-            console.note(now, Who::You, What::Deleted { name });
-        })
-        .await;
-    fresh(file)
+    match web.keeper.file_changed(What::Deleted { name }).await {
+        Some(()) => fresh(file),
+        None => GONE.into_response(),
+    }
 }
 
 pub async fn plate(State(web): State<Shared>, Path(id): Path<FileId>) -> Response {

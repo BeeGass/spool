@@ -26,7 +26,7 @@ body:
     attributes:
       label: Version
       description: "`spool --version` says it."
-      placeholder: "0.1.0"
+      placeholder: "0.1.1"
     validations:
       required: true
   - type: dropdown

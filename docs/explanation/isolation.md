@@ -68,7 +68,7 @@ Rules that nobody watches can fail without anybody noticing. So the Wi-Fi only e
 2. `spool-guard-watch.service` reads the table every ten seconds and tells the console what was counted.
 3. `spool-wifi.service` makes the Wi-Fi. It is bound to the watcher: if that ends, the Wi-Fi goes down with it and comes back with it.
 
-If a wall has let something through, or the rules are missing, the watcher writes that down on the disk first and then switches the Wi-Fi off. The app opens the page "The guard needs a look", and an alert with the highest priority goes out. The Wi-Fi stays off, also after a restart, until you press "Switch the Wi-Fi on again". A running print goes on: it comes from the USB stick.
+If a signal interrupts the watcher's wait, it checks the counters straight away. If a wall has let something through, or the rules are missing, the watcher writes that down on the disk first and then switches the Wi-Fi off. The app opens the page "The guard needs a look", and an alert with the highest priority goes out. The Wi-Fi stays off, also after a restart, until you press "Switch the Wi-Fi on again". A running print goes on: it comes from the USB stick.
 
 Before other rules are loaded, and once more when the computer goes off, the guard looks at the counters. So what was caught in the last seconds is not forgotten.
 

@@ -4,10 +4,10 @@ You get the service and the app on a PC that stays on, with Windows 10 or 11 and
 
 ## 1. Run the installer
 
-Take `spool-0.1.0-windows-x86_64.msi` from the [latest release](https://github.com/BeeGass/spool/releases/latest), or `-aarch64` for an ARM processor, and open it. No company has signed it, so Windows warns about an unknown publisher. GitHub's own program tells you whether the file is the one that was built here:
+Take `spool-0.1.1-windows-x86_64.msi` from the [latest release](https://github.com/BeeGass/spool/releases/latest), or `-aarch64` for an ARM processor, and open it. No company has signed it, so Windows warns about an unknown publisher. GitHub's own program tells you whether the file is the one that was built here:
 
 ```powershell
-gh attestation verify spool-0.1.0-windows-x86_64.msi --repo BeeGass/spool
+gh attestation verify spool-0.1.1-windows-x86_64.msi --repo BeeGass/spool
 ```
 
 The Start menu then has two entries:
@@ -44,11 +44,11 @@ ntfy = https://ntfy.sh/a-name-nobody-guesses
 
 ## Without the installer
 
-The file `spool-0.1.0-windows-x86_64.zip` has the same in one folder that you can put anywhere:
+The file `spool-0.1.1-windows-x86_64.zip` has the same in one folder that you can put anywhere:
 
 ```powershell
-Expand-Archive spool-0.1.0-windows-x86_64.zip -DestinationPath .
-.\spool-0.1.0-windows-x86_64\spool.exe try --open
+Expand-Archive spool-0.1.1-windows-x86_64.zip -DestinationPath .
+.\spool-0.1.1-windows-x86_64\spool.exe try --open
 ```
 
 ## Remove

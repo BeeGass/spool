@@ -76,7 +76,10 @@ async fn nobody_but_the_owner_gets_in() {
     assert_eq!(owner.ask("DELETE", &path, b"").await.status, 403);
     assert_eq!(owner.ask("PUT", "/app/settings", b"{}").await.status, 403);
 
-    // The app itself.
+    // Even the owner cannot move the head before the printer has answered.
+    let mut live = owner.open().await;
+    live.until("the idle printer", |view| view.screen == Screen::Nothing)
+        .await;
     let answer = owner
         .with("Origin", ADDRESS)
         .change("POST", "/app/do", press)
@@ -185,15 +188,16 @@ async fn a_name_is_only_a_text() {
     assert_eq!(added[0].from, Origin::Phone);
     assert_eq!(added[0].on_stick, "img-src-x-onerror-alert-1.gcode.3mf");
 
-    let answer = phone.get("/app/files").await;
-    assert_eq!(answer.header("cache-control"), Some("no-store"));
-    assert_eq!(answer.read::<Vec<Sliced>>(), added);
+    // The first request after the upload must already see its entry.
     let events: Vec<Event> = phone.get("/app/log").await.read();
     let arrived = What::Arrived {
         name: NAME.into(),
         from: Origin::Phone,
     };
-    assert_eq!(events[0].what, arrived);
+    assert_eq!(events.first().map(|event| &event.what), Some(&arrived));
+    let answer = phone.get("/app/files").await;
+    assert_eq!(answer.header("cache-control"), Some("no-store"));
+    assert_eq!(answer.read::<Vec<Sliced>>(), added);
 
     let path = format!("/app/files/{}", added[0].id.0);
     let picture = phone.get(&format!("{path}/plate.png")).await;
@@ -232,6 +236,14 @@ async fn a_name_is_only_a_text() {
         .map(|file| file.name)
         .collect();
     assert_eq!(names, ["clips"]);
+    assert_eq!(phone.change("DELETE", &path, b"").await.status, 200);
+    let events: Vec<Event> = phone.get("/app/log").await.read();
+    assert_eq!(
+        events.first().map(|event| &event.what),
+        Some(&What::Deleted {
+            name: "clips".into()
+        })
+    );
 }
 
 /// The answer has to arrive, although the service has not read everything by then.

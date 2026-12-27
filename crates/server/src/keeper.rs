@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use spool_core::console::{Console, Order};
 use spool_core::first::{Login, Reach};
-use spool_core::history::{Event, What};
+use spool_core::history::{Event, What, Who};
 use spool_core::time::{MINUTE, Moment, Now, SECOND};
 use spool_core::view::{Stick as StickIs, View};
 use tokio::select;
@@ -35,7 +35,8 @@ pub struct Shown {
     pub presses: u64,
 }
 
-type Word = Box<dyn FnOnce(&mut Console, Now) + Send>;
+/// A sender that needs the log and the view to be current can wait for a receipt.
+type Word = Box<dyn FnOnce(&mut Console, Now, &Helpers) -> Option<oneshot::Sender<()>> + Send>;
 
 /// How everybody else talks to the console.
 #[derive(Clone, Debug)]
@@ -113,7 +114,23 @@ impl Keeper {
 
     /// Tells the console something. Nobody listens any more once the service ends, and that is fine.
     pub async fn tell(&self, word: impl FnOnce(&mut Console, Now) + Send + 'static) {
-        self.words.send(Box::new(word)).await.unwrap_or_default();
+        let change: Word = Box::new(move |console, now, _| {
+            word(console, now);
+            None
+        });
+        self.words.send(change).await.unwrap_or_default();
+    }
+
+    /// The next request after a file arrives or goes away may already ask for its log entry.
+    pub async fn file_changed(&self, what: What) -> Option<()> {
+        let (done, finished) = oneshot::channel();
+        let change: Word = Box::new(move |console, now, helpers| {
+            console.set_files(helpers.shelf.all());
+            console.note(now, Who::You, what);
+            Some(done)
+        });
+        self.words.send(change).await.ok()?;
+        finished.await.ok()
     }
 
     /// Asks the console something. `None` when the service ends.
@@ -153,20 +170,25 @@ impl Task {
         let mut tick = tokio::time::interval(self.clock.takes(SECOND).max(FASTEST_TICK));
         tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
         loop {
-            select! {
+            let receipt = select! {
                 () = stop.cancelled() => return,
                 word = self.words.recv() => match word {
-                    Some(word) => word(&mut self.console, self.clock.now()),
+                    Some(word) => word(&mut self.console, self.clock.now(), &helpers),
                     None => return,
                 },
                 _ = tick.tick() => {
                     let now = self.clock.now();
                     self.console.tick(now);
                     self.check_the_way(&helpers, now);
+                    None
                 }
-            }
+            };
             self.carry_out(&helpers);
             self.show();
+            if let Some(done) = receipt {
+                // The phone may have closed the page in the meantime.
+                done.send(()).unwrap_or_default();
+            }
         }
     }
 

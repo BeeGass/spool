@@ -13,7 +13,7 @@ use axum::response::{IntoResponse, Response};
 use futures_util::{Stream, StreamExt};
 use serde::Deserialize;
 use spool_core::api::LARGEST_FILE;
-use spool_core::history::{What, Who};
+use spool_core::history::What;
 use spool_core::view::{Origin, Refused, Sliced};
 use spool_core::words::title;
 use tokio::sync::mpsc;
@@ -45,6 +45,8 @@ pub enum NotTaken {
     Refused(Refused),
     /// The sender has gone away in the middle of it.
     BrokeOff,
+    /// The service stopped before it could confirm the change.
+    Gone,
     Failed(io::Error),
 }
 
@@ -77,6 +79,7 @@ pub async fn from_the_app(
             (StatusCode::UNPROCESSABLE_ENTITY, fresh(refused)).into_response()
         }
         Err(NotTaken::BrokeOff) => StatusCode::BAD_REQUEST.into_response(),
+        Err(NotTaken::Gone) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
         Err(NotTaken::Failed(error)) => {
             web.trouble.say("a file that arrived", error);
             StatusCode::INTERNAL_SERVER_ERROR.into_response()
@@ -119,14 +122,11 @@ pub async fn receive<E>(
     }
     let kept = taken?;
     web.shelf.add(&kept);
-    let files = web.shelf.all();
     let (name, from) = (title(&arriving.name), arriving.from);
     web.keeper
-        .tell(move |console, now| {
-            console.set_files(files);
-            console.note(now, Who::You, What::Arrived { name, from });
-        })
-        .await;
+        .file_changed(What::Arrived { name, from })
+        .await
+        .ok_or(NotTaken::Gone)?;
     Ok(kept.into_iter().map(|kept| kept.sliced).collect())
 }
 
