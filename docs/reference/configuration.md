@@ -142,6 +142,7 @@ The module has the same settings under `services.spool`:
 | --- | --- | --- |
 | `enable` | `false` | |
 | `package` | From this flake | |
+| `release` | `null` | The checksum of a release, to [load its programs in place of compiling them](../install/nixos.md#without-compiling) |
 | `port`, `address`, `loginHeader`, `owner`, `ntfy` | As above | |
 | `ntfyTokenFile` | `null` | Only root has to be able to read it |
 | `settings` | `{ }` | Every other option of `spool` by its name, such as `{ printer = "192.0.2.20"; }` |

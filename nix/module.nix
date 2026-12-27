@@ -23,11 +23,22 @@ let
   settings = lib.concatMapAttrsStringSep "" (name: value:
     lib.optionalString (value != null && value != "") "${name} = ${toString value}\n");
 
+  released = pkgs.callPackage ./package.nix { inherit (cfg) release; };
 in
 {
   options.services.spool = {
     enable = mkEnableOption "SPOOL, a private console for a Bambu Lab printer";
     package = mkPackageOption pkgs "spool" { };
+    release = mkOption {
+      type = types.nullOr (types.strMatching "[0-9a-f]{64}");
+      default = null;
+      example = "0000000000000000000000000000000000000000000000000000000000000000";
+      description = ''
+        Loads the finished programs of a release, so that a small machine does not have to compile them. This is
+        the checksum of `spool-<version>-linux-<processor>.tar.gz`, as it stands in the file `SHA256SUMS` of the
+        release. The module has to come from the same release.
+      '';
+    };
 
     port = mkOption {
       type = types.port;
@@ -139,6 +150,13 @@ in
         serviceConfig.LoadCredential = mkIf (cfg.ntfyTokenFile != null) "ntfy:${cfg.ntfyTokenFile}";
       };
     }
+
+    (mkIf (cfg.release != null) {
+      services.spool = {
+        package = released.spool;
+        wifi.package = released.spool-guard;
+      };
+    })
 
     (mkIf wifi.enable {
       assertions = [

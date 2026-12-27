@@ -92,11 +92,35 @@ The radio has the driver `brcmfmac`, and it needs its driver files, which are no
 }
 ```
 
-A small machine does not have to compile anything itself. `nixos-rebuild switch --flake .#server --target-host server --build-host builder` lets another one do it.
+It would take long to compile SPOOL there. It can [load the finished programs](#without-compiling) in place of that.
 
 ### If a warning says that DHCP is not set
 
 It comes from NixOS when systemd-networkd looks after one card and something else after the others, and it is harmless. It goes away with `networking.useNetworkd = true`, if you want to have all of them there.
+
+## Without compiling
+
+A small machine can load the finished programs of a release, the same ones that the packages for other systems have. Take the flake of that release:
+
+```nix
+{
+  inputs.spool.url = "github:BeeGass/spool/v0.1.0";
+}
+```
+
+Then look up the checksum of the archive for your processor, and tell it the module:
+
+```sh
+curl -fsSL https://github.com/BeeGass/spool/releases/download/v0.1.0/SHA256SUMS | grep linux-aarch64
+```
+
+```nix
+{
+  services.spool.release = "0000000000000000000000000000000000000000000000000000000000000000";
+}
+```
+
+For another version, change both of them.
 
 ## All options
 

@@ -14,4 +14,4 @@ What has changed for the people who use SPOOL. The versions follow [semantic ver
 - 2026-12-26 -- The guard for Linux: a Wi-Fi of its own for the printer, from which nothing leads anywhere, with a second wall behind the first, a count of everything that was stopped, and an alarm that switches the Wi-Fi off
 - 2026-12-26 -- `spool try` shows all of it with a printer made of software, and `spool pretend` offers that printer to other programs
 - 2026-12-26 -- Settings in a file: `spool` reads `spool.conf` in its state folder when it is started without a command, which is how it starts on Windows, with Homebrew and in a container
-- 2026-12-26 -- Packages for Debian, Ubuntu, Fedora, Rocky Linux, openSUSE, Arch and Alpine, a NixOS module, a Homebrew formula, installers for Windows, and a container
+- 2026-12-26 -- Packages for Debian, Ubuntu, Fedora, Rocky Linux, openSUSE, Arch and Alpine, a NixOS module that can also load the finished programs of a release, a Homebrew formula, installers for Windows, and a container

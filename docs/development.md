@@ -63,7 +63,7 @@ cargo spool try --open   # the console with a printer made of software
 | Rust | `cargo test --workspace --all-features` and `cargo clippy --workspace --exclude spool-app --all-targets --all-features -- -D warnings` |
 | `crates/app` | `cargo clippy --package spool-app --target wasm32-unknown-unknown -- -D warnings`, with `RUSTFLAGS="--cfg erase_components"` |
 | A page, a style or a text | `cargo pack`, then `cargo look pages` and `cargo look touch` |
-| `crates/guard`, `nix/` | `nix build .#checks.x86_64-linux.{rules,guard,wifi}`. It needs Linux with KVM, or let CI do it |
+| `crates/guard`, `nix/` | `nix build .#checks.x86_64-linux.{rules,guard,wifi}`, and `nix/tests/release.nix` as its first lines say. They need Linux with KVM, or let CI do it |
 | `models/` | `nix develop .#models --command models/check.sh` |
 | Documents, scripts, workflows, dependencies | `nix develop .#checks --command tools/check.sh` |
 

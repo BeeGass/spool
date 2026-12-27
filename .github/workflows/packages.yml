@@ -162,6 +162,27 @@ jobs:
           modinfo mac80211_hwsim >/dev/null || sudo apt-get install -q -y "linux-modules-extra-$(uname -r)"
       - run: sudo packaging/linux/try-guard.sh
 
+  nixos:
+    name: Try it on NixOS
+    needs: bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      # With the archive in the store already, nobody asks for a release that does not exist yet.
+      - run: |
+          archive=$(echo dist/spool-*-linux-x86_64.tar.gz)
+          nix-store --add-fixed sha256 "$archive"
+          nix build --impure --print-build-logs --file nix/tests/release.nix \
+            --argstr release "$(sha256sum "$archive" | cut -d ' ' -f 1)"
+
   container:
     name: Try the container
     needs: bundle
