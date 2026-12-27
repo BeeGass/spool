@@ -128,10 +128,10 @@ until_it 20 "the Wi-Fi is still on" sh -c "! systemctl is-active --quiet spool-w
 jq . $KEPT/off
 [ "$(jq .packets $KEPT/off)" -gt 0 ] || fail "the alarm has another reason"
 
-step "Removing it takes everything back"
+step "Removing it takes everything back except the rules, which stay until the next start"
 apt-get purge -q -y spool
 left=$(find /etc /usr/bin /usr/lib/systemd /var/lib \( -name "spool*" -o -name "*-spool*" \))
 [ -z "$left" ] || fail "this is still there: $left"
-if nft list table inet spool_guard >/dev/null 2>&1; then fail "the rules are still there"; fi
+nft list table inet spool_guard >/dev/null || fail "the printer is without rules before the radio is gone"
 
 step "All of it works."
