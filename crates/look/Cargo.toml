@@ -13,6 +13,7 @@ base64 = { workspace = true }
 futures-util = { workspace = true }
 lexopt = { workspace = true }
 pretend = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
 spool-core = { workspace = true, features = ["files"] }
 spool-demo = { workspace = true }

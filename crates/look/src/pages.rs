@@ -74,6 +74,8 @@ enum Step {
     Skip(u64),
     Habit(fn(&mut Habits)),
     TakeOut(Source),
+    /// The printer has no filament box. What was in slot 1 hangs outside.
+    WithoutBox,
     SwitchOff,
     Alarm,
     StopService,
@@ -174,13 +176,20 @@ impl Case {
     fn is_on(&self, screen: &str) -> bool {
         self.screens.is_empty() || self.screens.contains(&screen)
     }
+
+    /// What the phone's own clock shows. New York is five hours behind Greenwich in winter.
+    fn clock(&self) -> String {
+        let minutes = (self.evening.now.seconds() / 60 - 5 * 60).rem_euclid(24 * 60);
+        format!("{}:{:02}", minutes / 60, minutes % 60)
+    }
 }
 
 /// The screens of the folded phone.
 const FOLDED: &[&str] = &["cover", "small"];
 
 /// Everything on the page Connect the printer is done.
-const GREEN: &str = "document.querySelectorAll('.tab[data-on] .check[data-is=done]').length === 5";
+pub const GREEN: &str =
+    "document.querySelectorAll('.tab[data-on] .check[data-is=done]').length === 5";
 
 /// The server has said what the password is.
 const HAS_PASSWORD: &str =
@@ -194,14 +203,14 @@ const TYPES: &str = "['12345678', '20P9AA000000001'].forEach((text, at) => {
 })";
 
 /// The same, with its address before them.
-const TYPES_WHERE: &str = "['127.0.0.1', '12345678', '20P9AA000000001'].forEach((text, at) => {
+pub const TYPES_WHERE: &str = "['127.0.0.1', '12345678', '20P9AA000000001'].forEach((text, at) => {
   const line = document.querySelectorAll('.tab[data-on] .input')[at];
   line.value = text;
   line.dispatchEvent(new Event('input', { bubbles: true }));
 })";
 
 /// The service has said that it wants to know where the printer is.
-const ASKS_WHERE: &str = "document.querySelectorAll('.tab[data-on] .input').length === 3";
+pub const ASKS_WHERE: &str = "document.querySelectorAll('.tab[data-on] .input').length === 3";
 
 /// The alarm is in the log. The browser has not drawn a line that is far below, so its `innerText` is empty.
 const WRITTEN: &str = "document.querySelector('.tab[data-on] .diary .event .title')?.textContent === 'Wi-Fi switched off'";
@@ -233,6 +242,9 @@ const REFUSED: &str =
 
 /// Print offers the file again that has not started.
 const NOT_STARTED: &str = "document.querySelector('.new .label')?.textContent === 'Not started'";
+
+/// The app has heard that there is no filament box, and speaks of none of its slots any more.
+const NO_BOX: &str = "document.body.innerText.includes('No filament box') && !document.body.innerText.includes('Slot ')";
 
 /// All but the cover on its side, which has only two keys next to the picture.
 const UPRIGHT: &[&str] = &["cover", "small", "open", "open-small", "table"];
@@ -320,6 +332,8 @@ pub fn cases() -> Vec<Case> {
             .then([Run("look.open('hinge-bracket')"), Tap("PLA Basic black")]),
         case("files-delete", "/files", ready, Scene::Ready)
             .then([Run("look.open('hinge-bracket')"), Tap("Delete this file")]),
+        case("files-without-box", "/files", ready, Scene::Ready)
+            .then([WithoutBox, Run("look.open('hinge-bracket')")]),
         case("files-add", "/files/add", ready, Scene::Ready).scrolls(),
         // It has to be under way until the last picture is taken, also on a computer that is busy. This way it
         // takes a minute and three quarters. A slower rate later on would not change what is already going.
@@ -356,6 +370,8 @@ pub fn cases() -> Vec<Case> {
             ready,
             Scene::Ready,
         ),
+        case("filament-without-box", "/filament", ready, Scene::Ready)
+            .then([WithoutBox, Until(NO_BOX)]),
         case(
             "filament-loading",
             "/filament/loading",
@@ -538,12 +554,61 @@ pub async fn check(
     chrome: Arc<Chrome>,
     wanted: Wanted,
 ) -> Result<Vec<String>, Trouble> {
-    fs::create_dir_all(&wanted.out)?;
     let mut cases = cases();
     cases.retain(|case| is_wanted(&wanted.only, case.name));
+    let list = cases.into_iter().map(|case| (case, wanted.clone()));
+    show_all(plan, chrome, list.collect(), wanted.at_once).await
+}
+
+/// One page on one screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Shot {
+    pub case: &'static str,
+    pub screen: &'static str,
+}
+
+impl Shot {
+    /// The name of its picture, in this look.
+    pub fn file(self, look: &str) -> String {
+        format!("{}.{}.{look}.png", self.case, self.screen)
+    }
+
+    /// What the phone's own clock shows there.
+    pub fn clock(self) -> Option<String> {
+        let case = cases().into_iter().find(|case| case.name == self.case)?;
+        case.is_on(self.screen).then(|| case.clock())
+    }
+}
+
+/// Opens exactly these, in both looks, and leaves their pictures where they are wanted. The answer says what
+/// is wrong with them.
+pub async fn shoot(
+    plan: &Plan,
+    chrome: Arc<Chrome>,
+    shots: &[Shot],
+    wanted: &Wanted,
+) -> Result<Vec<String>, Trouble> {
+    let list = cases().into_iter().filter_map(|case| {
+        let screens = shots.iter().filter(|shot| shot.case == case.name);
+        let screens: Vec<String> = screens.map(|shot| shot.screen.to_owned()).collect();
+        let wanted = Wanted {
+            screens,
+            ..wanted.clone()
+        };
+        (!wanted.screens.is_empty()).then_some((case, wanted))
+    });
+    show_all(plan, chrome, list.collect(), wanted.at_once).await
+}
+
+async fn show_all(
+    plan: &Plan,
+    chrome: Arc<Chrome>,
+    list: Vec<(Case, Wanted)>,
+    at_once: usize,
+) -> Result<Vec<String>, Trouble> {
     let plan = plan.clone();
-    share_out(cases, wanted.at_once, move |case| {
-        let (plan, chrome, wanted) = (plan.clone(), Arc::clone(&chrome), wanted.clone());
+    share_out(list, at_once, move |(case, wanted)| {
+        let (plan, chrome) = (plan.clone(), Arc::clone(&chrome));
         async move {
             let shown = show(&plan, &chrome, &case, &wanted).await;
             shown.unwrap_or_else(|why| vec![format!("{}: {why}", case.name)])
@@ -568,6 +633,7 @@ async fn show(
     let Some(first) = screens.first().copied() else {
         return Ok(Vec::new());
     };
+    fs::create_dir_all(&wanted.out)?;
     let mut house = House::start(plan, case.evening).await?;
     let tab = chrome.tab().await?;
     let setup = &wanted.setup;
@@ -651,6 +717,7 @@ async fn take(house: &mut House, tab: &Tab, step: Step) -> Result<(), Trouble> {
         Step::Skip(minutes) => house.skip(minutes)?,
         Step::Habit(change) => house.printer.habits(change),
         Step::TakeOut(at) => house.printer.take_out(at),
+        Step::WithoutBox => house.printer.without_box(),
         Step::SwitchOff => house.printer.switch_off(),
         Step::Alarm => house.alarm()?,
         Step::StopService => house.stop_service().await?,

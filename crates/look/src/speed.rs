@@ -1,17 +1,20 @@
 //! How fast the app opens and answers. It is measured in a browser that is slowed down to a quarter of its
 //! speed, and held against the numbers in docs/explanation/speed-and-feel.md.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use pretend::Scene;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tempfile::TempDir;
 use tokio::time::sleep;
 
 use crate::Trouble;
 use crate::chrome::{Chrome, Point, Screen, Tab};
+use crate::numbers::{FOLDED, Speeds, UNFOLDED};
 use crate::pages::{SCREENS, Setup, begin};
 use spool_demo::{Evening, House, Plan, Story, at};
 
@@ -44,8 +47,9 @@ pub struct Wanted {
 }
 
 /// Something that is measured.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum What {
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum What {
     FirstVisit,
     LastKnown,
     Present,
@@ -61,14 +65,14 @@ enum What {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Unit {
+pub enum Unit {
     Milliseconds,
     Frames,
     Places,
 }
 
 impl What {
-    const ALL: [Self; 12] = [
+    pub const ALL: [Self; 12] = [
         Self::FirstVisit,
         Self::LastKnown,
         Self::Present,
@@ -83,7 +87,7 @@ impl What {
         Self::Moved,
     ];
 
-    fn name(self) -> &'static str {
+    pub fn name(self) -> &'static str {
         match self {
             Self::FirstVisit => "the first visit ever, until there is a page",
             Self::LastKnown => "from the icon to the last known page",
@@ -95,12 +99,12 @@ impl What {
             Self::File => "opening a file, the slowest of four",
             Self::Report => "from a report of the printer to the page",
             Self::Behind => "how far the live picture is behind",
-            Self::Work => "the longest work that blocked the page later",
-            Self::Moved => "what has moved by itself",
+            Self::Work => "the longest work that held the page up later",
+            Self::Moved => "parts of the page that have moved by themselves",
         }
     }
 
-    fn unit(self) -> Unit {
+    pub fn unit(self) -> Unit {
         match self {
             Self::Down | Self::Answer => Unit::Frames,
             Self::Moved => Unit::Places,
@@ -117,7 +121,7 @@ impl What {
     }
 
     /// What docs/explanation/speed-and-feel.md promises.
-    fn at_most(self) -> Option<f64> {
+    pub fn at_most(self) -> Option<f64> {
         match self {
             Self::FirstVisit => None,
             Self::LastKnown => Some(300.0),
@@ -190,10 +194,15 @@ fn milliseconds(time: SystemTime) -> f64 {
     since.as_secs_f64() * 1000.0
 }
 
-/// Prints what it finds, and answers with whether every promise is kept.
-pub async fn measure(plan: &Plan, chrome: &Path, wanted: &Wanted) -> Result<bool, Trouble> {
+/// Prints what it finds. The answer has all of it, and whether every promise is kept.
+pub async fn measure(
+    plan: &Plan,
+    chrome: &Path,
+    wanted: &Wanted,
+) -> Result<(Speeds, bool), Trouble> {
     let mut all_kept = true;
-    let usual = ["small".to_owned(), "open".to_owned()];
+    let mut speeds = Speeds::new();
+    let usual = [FOLDED.to_owned(), UNFOLDED.to_owned()];
     let names = if wanted.screens.is_empty() {
         &usual[..]
     } else {
@@ -209,6 +218,7 @@ pub async fn measure(plan: &Plan, chrome: &Path, wanted: &Wanted) -> Result<bool
             rounds.push(round(plan, chrome, screen).await?);
         }
         println!("{}, {} x {}", screen.name, screen.width, screen.height);
+        let mut found = BTreeMap::new();
         for what in What::ALL {
             let values = rounds.iter().flat_map(|round| &round.numbers);
             let values = values
@@ -218,8 +228,10 @@ pub async fn measure(plan: &Plan, chrome: &Path, wanted: &Wanted) -> Result<bool
                 let line = Line { what, value };
                 all_kept &= line.is_kept();
                 println!("{line}");
+                found.insert(what, value.round());
             }
         }
+        speeds.insert(screen.name.to_owned(), found);
         let mut notes: Vec<String> = rounds.into_iter().flat_map(|round| round.notes).collect();
         notes.sort();
         notes.dedup();
@@ -227,7 +239,7 @@ pub async fn measure(plan: &Plan, chrome: &Path, wanted: &Wanted) -> Result<bool
             println!("    {note}");
         }
     }
-    Ok(all_kept)
+    Ok((speeds, all_kept))
 }
 
 async fn round(plan: &Plan, chrome: &Path, screen: Screen) -> Result<Round, Trouble> {

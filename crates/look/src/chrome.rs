@@ -395,7 +395,23 @@ impl Tab {
 
     /// PNG.
     pub async fn picture(&self) -> Result<Vec<u8>, Trouble> {
-        let what = json!({"format": "png", "optimizeForSpeed": true});
+        self.capture(json!({"format": "png", "optimizeForSpeed": true}))
+            .await
+    }
+
+    /// As small as it gets, for the documents: `webp` or `png`. Where the page has no background, there is none.
+    pub async fn picture_as(&self, kind: &str) -> Result<Vec<u8>, Trouble> {
+        let nothing = json!({"color": {"r": 0, "g": 0, "b": 0, "a": 0}});
+        self.call("Emulation.setDefaultBackgroundColorOverride", nothing)
+            .await?;
+        let mut what = json!({"format": kind});
+        if kind != "png" {
+            what["quality"] = 88.into();
+        }
+        self.capture(what).await
+    }
+
+    async fn capture(&self, what: Value) -> Result<Vec<u8>, Trouble> {
         let answer = self.call("Page.captureScreenshot", what).await?;
         let picture = STANDARD.decode(text(&answer, "data")?);
         picture.map_err(|why| Trouble::Browser(why.to_string()))
