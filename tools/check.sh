@@ -14,6 +14,10 @@ zizmor --quiet --offline .github
 echo "Documents"
 files '*.md' | xargs markdownlint-cli2
 files '*.md' | xargs lychee --offline --include-fragments --no-progress --quiet
+echo "The version in the documents"
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
+old=$(files '*.md' | xargs grep -HnoE 'spool[-_][0-9]+\.[0-9]+\.[0-9]+' | grep -vF "$version" || true)
+[ -z "$old" ] || { printf 'Cargo.toml has %s, and these have another one:\n%s\n' "$version" "$old" >&2 && exit 1; }
 echo "Libraries of others"
 cargo deny --locked check --hide-inclusion-graph
 echo "Nix"

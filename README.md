@@ -109,9 +109,9 @@ flowchart LR
   phone["Your phone"] -- "over your VPN" --> console
   slicer["OrcaSlicer"] -- "sliced files" --> console
   subgraph server["Your server"]
-    console["Console<br/>no rights"] ~~~ guard["Guard<br/>rules in the kernel, a watcher"]
+    console["Console"] <--> wifi["The printer's own Wi-Fi<br/>with the guard around it"]
   end
-  console <-- "commands, files, picture" --> printer["Printer<br/>alone in its Wi-Fi"]
+  wifi <-- "commands, files, picture" --> printer["Printer"]
   printer -. "everything else:<br/>dropped and counted" .-x net["Home network, internet"]
 ```
 
@@ -119,18 +119,18 @@ The printer can answer and never begin. It gets an address and no router, no nam
 
 ## Install
 
-Everything is there for `x86_64` and `aarch64`, in the [latest release](https://github.com/BeeGass/spool/releases/latest).
+For the first six, take the file for your system from the [latest release](https://github.com/BeeGass/spool/releases/latest), for `x86_64` or `aarch64`. The others fetch it themselves.
 
-| System | | Own Wi-Fi and guard |
+| System | How | Own Wi-Fi and guard |
 | --- | --- | :---: |
-| [Debian, Ubuntu, Raspberry Pi OS](docs/install/linux.md) | `sudo apt install ./spool_0.1.0-1_amd64.deb` | Yes |
-| [Fedora, Rocky, Alma](docs/install/linux.md) | `sudo dnf install --nogpgcheck ./spool-0.1.0-1.x86_64.rpm` | Yes |
-| [openSUSE](docs/install/linux.md) | `sudo zypper install --allow-unsigned-rpm ./spool-0.1.0-1.x86_64.rpm` | Yes |
-| [Arch](docs/install/linux.md) | `sudo pacman -U spool-0.1.0-1-x86_64.pkg.tar.zst` | Yes |
-| [Alpine](docs/install/linux.md) | `sudo apk add --allow-untrusted ./spool_0.1.0-r1_x86_64.apk` | |
+| [Debian, Ubuntu, Raspberry Pi OS](docs/install/linux.md) | `sudo apt install ./spool_*.deb` | Yes |
+| [Fedora, Rocky, Alma](docs/install/linux.md) | `sudo dnf install --nogpgcheck ./spool-*.rpm` | Yes |
+| [openSUSE](docs/install/linux.md) | `sudo zypper install --allow-unsigned-rpm ./spool-*.rpm` | Yes |
+| [Arch](docs/install/linux.md) | `sudo pacman -U spool-*.pkg.tar.zst` | Yes |
+| [Alpine](docs/install/linux.md) | `sudo apk add --allow-untrusted ./spool_*.apk` | |
+| [Windows](docs/install/windows.md) | Open the `.msi` | |
 | [NixOS](docs/install/nixos.md) | `services.spool.enable = true;` | Yes |
 | [macOS](docs/install/macos.md) | `brew tap beegass/spool https://github.com/BeeGass/spool`<br>`brew install beegass/spool/spool` | |
-| [Windows](docs/install/windows.md) | `spool-0.1.0-windows-x86_64.msi` | |
 | [Container](docs/install/container.md) | `docker run … ghcr.io/beegass/spool` | |
 
 Without the guard, your router has to keep the printer from the internet, and the app does not claim anything else. Then [set up the printer](docs/printer-setup.md) and put the app [on your phone](docs/phone.md).
@@ -142,7 +142,7 @@ Without the guard, your router has to keep the printer from the internet, and th
 
 What stands behind it so far, and runs again on every change:
 
-| | |
+| What | How much of it |
 | --- | --- |
 | **Tests** | More than 560, on Linux, macOS and Windows |
 | **Models and proofs** | Five models in TLA+ and two files of proofs in Lean. They found [sixteen faults](docs/explanation/safety.md#what-was-proven-and-what-that-changed) in a program that had passed all its tests |
@@ -155,13 +155,13 @@ What stands behind it so far, and runs again on every change:
 
 ## Documents
 
-| | |
+| To | Read |
 | --- | --- |
-| **Begin** | [Getting started](docs/getting-started.md) · [Set up the printer](docs/printer-setup.md) · [On the phone](docs/phone.md) |
-| **Use** | [Everyday use](docs/using.md) · [When something is wrong](docs/troubleshooting.md) |
-| **Look up** | [Configuration](docs/reference/configuration.md) · [The HTTP API](docs/reference/http-api.md) · [The printer's language](docs/reference/printer-protocol.md) |
-| **Understand** | [Isolation](docs/explanation/isolation.md) · [Safety](docs/explanation/safety.md) · [Architecture](docs/explanation/architecture.md) · [Speed and feel](docs/explanation/speed-and-feel.md) |
-| **Take part** | [Contributing](CONTRIBUTING.md) · [Development](docs/development.md) · [Security](SECURITY.md) · [For programs that write code](AGENTS.md) |
+| **begin** | [Getting started](docs/getting-started.md) · [Set up the printer](docs/printer-setup.md) · [On the phone](docs/phone.md) |
+| **use it** | [Everyday use](docs/using.md) · [When something is wrong](docs/troubleshooting.md) |
+| **look something up** | [Configuration](docs/reference/configuration.md) · [The HTTP API](docs/reference/http-api.md) · [The printer's language](docs/reference/printer-protocol.md) |
+| **understand it** | [Isolation](docs/explanation/isolation.md) · [Safety](docs/explanation/safety.md) · [Architecture](docs/explanation/architecture.md) · [Speed and feel](docs/explanation/speed-and-feel.md) |
+| **take part** | [Contributing](CONTRIBUTING.md) · [Development](docs/development.md) · [Security](SECURITY.md) · [For programs that write code](AGENTS.md) |
 
 ## Thanks, and license
 

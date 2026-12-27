@@ -108,7 +108,7 @@ Systems that have no folder in `parts` are left out. The programs of a release a
 
 ## Make a release
 
-1. In a branch: set `version` in `Cargo.toml` and run `cargo check`, so that `Cargo.lock` follows. In `CHANGELOG.md`, put the heading `## 0.2.0 -- 2027-01-31` below "Unreleased". `tools/changes.sh 0.2.0` prints what will be on the page of the release.
+1. In a branch: set `version` in `Cargo.toml` and run `cargo check`, so that `Cargo.lock` follows. Change it in the names of the files in `docs/install/` too, and `tools/check.sh` finds the ones that are left. In `CHANGELOG.md`, put the heading `## 0.2.0 -- 2027-01-31` below "Unreleased". `tools/changes.sh 0.2.0` prints what will be on the page of the release.
 2. Merge it like every other change.
 3. Set the tag on `main`:
 
