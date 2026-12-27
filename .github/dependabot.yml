@@ -11,6 +11,10 @@ updates:
     commit-message:
       prefix: build(deps)
     labels: [dependencies]
+    ignore:
+      # `walrus` is made of these two, so they change together with it.
+      - dependency-name: wasm-encoder
+      - dependency-name: wasmparser
     groups:
       # These have to be the same to the last number.
       wasm-bindgen:
