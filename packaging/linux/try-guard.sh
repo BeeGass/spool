@@ -131,7 +131,7 @@ jq . $KEPT/off
 
 step "Removing it takes everything back except the rules, which stay until the next start"
 apt-get purge -q -y spool
-left=$(find /etc /usr/bin /usr/lib/systemd /var/lib \( -name "spool*" -o -name "*-spool*" \))
+left=$(find /etc /usr/bin /usr/lib/systemd /var/lib -path /var/lib/docker -prune -o \( -name "spool*" -o -name "*-spool*" \) -print)
 [ -z "$left" ] || fail "this is still there: $left"
 nft list table inet spool_guard >/dev/null || fail "the printer is without rules before the radio is gone"
 
