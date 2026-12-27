@@ -66,6 +66,8 @@ impl Spool {
 /// The filament box, an AMS 2 Pro. It feeds the left nozzle.
 #[derive(Clone, Debug, PartialEq)]
 pub struct FilamentBox {
+    /// The printer is sold without one, too.
+    pub is_there: bool,
     pub slots: [Option<Spool>; 4],
     /// Percent.
     pub humidity: f64,
@@ -297,6 +299,7 @@ mod tests {
     #[test]
     fn drying_brings_the_humidity_from_24_to_19_in_40_minutes() {
         let mut filament = FilamentBox {
+            is_there: true,
             slots: [None, None, None, None],
             humidity: 24.0,
             warmth: Heated::at(29, 0),

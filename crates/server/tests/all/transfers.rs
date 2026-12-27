@@ -2,7 +2,9 @@
 
 use std::time::Duration;
 
-use spool_core::view::{Do, Failure, FileId, Screen, Source, Step, View};
+use serde_json::json;
+use spool_core::spools;
+use spool_core::view::{Do, Failure, FileId, Screen, Side, Source, Step, View};
 use spool_server::store::{Copied, OnStick};
 
 use crate::house::{House, Plan, sample};
@@ -136,6 +138,50 @@ async fn a_print_begins_once_its_file_is_on_the_stick() {
     .await;
     assert_eq!(house.commands(), ["project_file", "stop", "project_file"]);
     assert_eq!(house.printer.most_transfers(), 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn without_a_filament_box_it_prints_from_the_spool_outside() {
+    let house = House::with(Plan {
+        files: vec!["knurled-knob"],
+        ..Plan::default()
+    })
+    .await;
+    house.printer.without_box();
+    let phone = house.phone();
+    let mut page = phone.open().await;
+    let view = page
+        .until("no box", |view| {
+            view.ams.is_none() && view.screen == Screen::Nothing && view.newest.is_some()
+        })
+        .await;
+    // The black spool that hangs there is the one that the app proposes.
+    let outside = Source::Outside(Side::Left);
+    let file = view.newest.as_ref().expect("a file");
+    assert_eq!(spools::propose_all(&view, file), [Some(outside)]);
+    phone
+        .press(0, Do::BedIsClear { yes: true })
+        .await
+        .expect("nothing prints");
+    page.until("the tick", |view| view.bed_clear.is_some())
+        .await;
+    let mut start = start(file.id.clone());
+    if let Do::Start { spools, .. } = &mut start {
+        *spools = vec![outside];
+    }
+    phone.press(0, start).await.expect("everything is ready");
+    page.until("the print", |view| {
+        view.job.is_some() && view.doing.is_empty()
+    })
+    .await;
+    let told = house.told();
+    assert_eq!(told.len(), 1, "{told:#?}");
+    let print = &told[0]["print"];
+    assert_eq!(print["use_ams"], false);
+    assert_eq!(
+        print["ams_mapping2"],
+        json!([{"ams_id": 254, "slot_id": 0}])
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -51,6 +51,13 @@ fn first_filled(view: &View) -> u8 {
         .unwrap_or(1)
 }
 
+/// The first spool that hangs outside.
+fn first_outside(view: &View) -> Source {
+    let [left, right] = Side::BOTH.map(Source::Outside);
+    let only_right = view.spool(left).is_none() && view.spool(right).is_some();
+    if only_right { right } else { left }
+}
+
 /// The spool that matters most now.
 fn in_use(view: &View) -> Source {
     let feeding = view
@@ -65,7 +72,10 @@ fn in_use(view: &View) -> Source {
     };
     feeding
         .or_else(held)
-        .unwrap_or_else(|| Source::Slot(first_filled(view)))
+        .unwrap_or_else(|| match Known::of(view) {
+            Known::Slots | Known::Nothing => Source::Slot(first_filled(view)),
+            Known::None => first_outside(view),
+        })
 }
 
 /// What the pages of this tab share.
@@ -99,18 +109,23 @@ impl Shelf {
                 touched.set(Some(slot));
             }
         });
+        // Without a box there are no slots, also if one of them was chosen before.
+        let no_slots = app.see(|view| Known::of(view) == Known::None);
+        let there = move |source: &Source| matches!(source, Source::Outside(_)) || !no_slots.get();
         // The second part says whether the printer's present state was known when it was chosen.
         let choice = memo_after(move |before: Option<&(Source, bool)>| {
             let up = app.is_up();
-            if let Route::Spool(source) = last.get() {
+            if let Route::Spool(source) = last.get()
+                && there(&source)
+            {
                 return (source, up);
             }
-            if let Some(slot) = touched.get() {
-                return (Source::Slot(slot), up);
+            if let Some(source) = touched.get().map(Source::Slot).filter(there) {
+                return (source, up);
             }
             // A key must not change its meaning just when a finger comes down on it.
             match before {
-                Some((before, true)) if up && on.get() => (*before, true),
+                Some((before, true)) if up && on.get() && there(before) => (*before, true),
                 _ => (used.get(), up),
             }
         });
@@ -205,14 +220,20 @@ enum Known {
     Nothing,
 }
 
+impl Known {
+    fn of(view: &View) -> Self {
+        match &view.ams {
+            Some(_) => Self::Slots,
+            None if view.answers() && view.at != Timestamp::default() => Self::None,
+            None => Self::Nothing,
+        }
+    }
+}
+
 fn list(shelf: Shelf) -> AnyView {
     let app = shelf.app;
     let away = memo(move || shelf.last.with(|route| *route != Route::Filament));
-    let known = app.see(|view| match &view.ams {
-        Some(_) => Known::Slots,
-        None if view.answers() && view.at != Timestamp::default() => Known::None,
-        None => Known::Nothing,
-    });
+    let known = app.see(Known::of);
     let there = memo(move || known.get() == Known::Slots);
     let shelves = each(known, move |known| match known {
         Known::Slots => ams(shelf),
@@ -725,6 +746,21 @@ mod tests {
             ..Job::default()
         });
         assert_eq!(in_use(&view), Source::Outside(Side::Right));
+    }
+
+    #[test]
+    fn without_a_box_there_is_no_slot_to_show() {
+        let mut view = View {
+            ams: None,
+            ..ready()
+        };
+        assert_eq!(in_use(&view), Source::Slot(1), "nobody knows yet");
+        view.at = Timestamp(1);
+        assert_eq!(in_use(&view), Source::Outside(Side::Left));
+        view.outside.right = Some(spool("PLA-S", "", "#FFFFFF", None));
+        assert_eq!(in_use(&view), Source::Outside(Side::Right));
+        view.outside.left = view.outside.right.clone();
+        assert_eq!(in_use(&view), Source::Outside(Side::Left));
     }
 
     #[test]

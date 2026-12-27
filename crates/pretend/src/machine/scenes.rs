@@ -101,6 +101,7 @@ impl Machine {
             prints: 41,
             error: error::NOTHING,
             filament: FilamentBox {
+                is_there: true,
                 slots: [
                     Some(Spool::with_chip("PLA", "PLA Basic", "#161616", 820.0)),
                     Some(Spool::with_chip("PLA", "PLA Matte", "#F5F4F0", WHITE_AFTER)),

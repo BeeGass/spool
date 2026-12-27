@@ -383,6 +383,10 @@ fn warnings(report: Option<&Value>) -> Vec<Warning> {
 }
 
 fn filament_box(ams: &Value) -> Option<Ams> {
+    // A box that was unplugged stays in the list, because that is merged. Only its bit goes.
+    if ams.get("ams_exist_bits").and_then(flags) == Some(0) {
+        return None;
+    }
     let units = entries(ams.get("ams"));
     let unit = units
         .iter()

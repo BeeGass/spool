@@ -172,6 +172,28 @@ impl Machine {
         }
     }
 
+    /// The printer as it is sold without a filament box. What was in slot 1 hangs outside.
+    pub fn without_box(&mut self) {
+        let left = Source::Outside(Side::Left);
+        self.filament.is_there = false;
+        let mut slots = std::mem::take(&mut self.filament.slots);
+        if let Some(spool) = slots[0].take() {
+            // Nobody reads its chip there.
+            let spool = Spool {
+                chip: false,
+                name: String::new(),
+                ..spool
+            };
+            self.put_in(left, spool);
+        }
+        for side in Side::BOTH {
+            let nozzle = self.nozzles.get_mut(side);
+            if matches!(nozzle.holds, Some(Source::Slot(_))) {
+                nozzle.holds = Some(left);
+            }
+        }
+    }
+
     /// Whether filament from the box sticks out of it. Then it refuses to dry.
     pub fn is_box_in_use(&self) -> bool {
         Side::BOTH

@@ -177,7 +177,8 @@ impl Shared {
                     continue;
                 }
                 Answer::Version => json!({
-                    "module": report::version(&self.options.serial), "result": "success", "reason": "",
+                    "module": report::version(&self.options.serial, state.machine.filament.is_there),
+                    "result": "success", "reason": "",
                 }),
                 Answer::Worked | Answer::Print(_) => {
                     json!({"result": "success", "reason": "success"})

@@ -379,4 +379,9 @@ impl Pretend {
     pub fn take_out(&self, at: Source) {
         self.shared.touch(|machine| machine.take_out(at));
     }
+
+    /// Takes the filament box away. What was in slot 1 hangs outside, for the left nozzle.
+    pub fn without_box(&self) {
+        self.shared.touch(|machine| machine.without_box());
+    }
 }

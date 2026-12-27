@@ -93,6 +93,17 @@ fn a_spool_that_was_taken_out_is_gone() {
     assert!(seen.ams.expect("a filament box").slots[2].is_none());
 }
 
+/// A list in a report has only what is new, so an empty one says nothing. The bits do.
+#[test]
+fn a_box_that_is_unplugged_is_gone() {
+    let there = json!({"print":{"ams":{"ams_exist_bits":"1","tray_exist_bits":"1","ams":[
+        {"id":"0","humidity_raw":"24","tray":[{"id":"0","tray_type":"PLA"}]}]}}});
+    let gone = json!({"print":{"ams":{"ams_exist_bits":"0","tray_exist_bits":"0","ams":[]}}});
+    assert!(facts(&[there.clone(), gone.clone()]).ams.is_none());
+    let again = facts(&[there.clone(), gone, there]);
+    assert_eq!(again.ams.and_then(|ams| ams.humidity), Some(24));
+}
+
 #[test]
 fn numbers_written_as_flags_are_read() {
     let seen = facts(&[json!({"print":{

@@ -206,8 +206,8 @@ fn filament_box(machine: &Machine) -> Value {
     let drying = filament.drying.as_ref();
     let nozzle = machine.nozzles.get(machine.active());
     let coming = machine.change.as_ref().map(|change| change.new);
-    json!({
-        "ams": [{
+    let unit = filament.is_there.then(|| {
+        json!({
             "id": "0",
             // An AMS 2 Pro that feeds the left nozzle. The second digit from the right says that it dries.
             "info": format!("{:X}", 0x2103 | u32::from(drying.is_some()) << 5),
@@ -229,9 +229,13 @@ fn filament_box(machine: &Machine) -> Value {
                     None => json!({"id": n.to_string(), "state": 0}),
                 })
                 .collect::<Vec<_>>(),
-        }],
-        "ams_exist_bits": "1",
-        "ams_exist_bits_raw": "1",
+        })
+    });
+    let there = if unit.is_some() { "1" } else { "0" };
+    json!({
+        "ams": Vec::from_iter(unit),
+        "ams_exist_bits": there,
+        "ams_exist_bits_raw": there,
         "tray_exist_bits": format!("{filled:x}"),
         "tray_is_bbl_bits": format!("{with_chip:x}"),
         "tray_read_done_bits": format!("{:x}", filled & !reading),
@@ -403,17 +407,20 @@ fn change(key: &str, old: &Value, new: &Value) -> Option<Value> {
 }
 
 /// Its parts and what they call themselves.
-pub fn version(serial: &str) -> Value {
+pub fn version(serial: &str, has_box: bool) -> Value {
     let part = |name: &str, product: &str, serial: &str| {
         json!({
             "name": name, "product_name": product, "sn": serial, "hw_ver": "OTA", "sw_ver": "01.01.02.00",
             "loader_ver": "", "ota_ver": "", "project_name": "N6", "visible": !product.is_empty(), "flag": 0,
         })
     };
-    json!([
+    let mut parts = vec![
         part("ota", "Bambu Lab X2D", serial),
         part("mc", "", "20P9MC000000001"),
         part("th", "", "20P9TH000000001"),
-        part("n3f/0", "AMS 2 Pro (1)", "19C9AA000000001"),
-    ])
+    ];
+    if has_box {
+        parts.push(part("n3f/0", "AMS 2 Pro (1)", "19C9AA000000001"));
+    }
+    Value::Array(parts)
 }

@@ -25,6 +25,7 @@ POST /ignore/<command>/on|off  answer a command with success and do nothing, for
 POST /refuse/<command>/on|off  refuse a command
 POST /slot/<1-4>/take-out      take the spool out, as after it has run out
 POST /slot/<1-4>/put-in        put a new blue PETG spool in
+POST /without-box              take the filament box away, as the printer is also sold
 POST /off, POST /on            the switch at the back
 POST /new-certificate          as after a reset
 GET  /received                 every command so far
@@ -44,6 +45,7 @@ pub async fn run(printer: Arc<Pretend>, listener: TcpListener) -> io::Result<()>
         .route("/ignore/{command}/{state}", post(ignore))
         .route("/refuse/{command}/{state}", post(refuse))
         .route("/slot/{slot}/{what}", post(slot))
+        .route("/without-box", post(without_box))
         .route("/off", post(off))
         .route("/on", post(on))
         .route("/new-certificate", post(new_certificate))
@@ -135,6 +137,11 @@ async fn slot(State(printer): Printer, Path((slot, what)): Path<(u8, String)>) -
         _ => return Err(StatusCode::NOT_FOUND),
     }
     Ok(DONE)
+}
+
+async fn without_box(State(printer): Printer) -> &'static str {
+    printer.without_box();
+    DONE
 }
 
 async fn off(State(printer): Printer) -> &'static str {
