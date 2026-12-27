@@ -72,7 +72,7 @@ async fn everybody_sees_the_picture_and_the_last_one_stays() {
     let mut page = phone.open().await;
     page.until("the printer", |view| view.heard.is_some()).await;
     let nothing = phone.get("/app/still").await;
-    assert_eq!((nothing.status, nothing.body.len()), (404, 0));
+    assert_eq!((nothing.status, nothing.body.len()), (204, 0));
 
     let mut first = Watcher::new(&phone).await;
     first.sees_pictures().await;

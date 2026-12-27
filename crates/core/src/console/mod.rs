@@ -214,6 +214,8 @@ impl Console {
             self.follow_drying(first);
             self.follow_loading(&old);
             self.follow_heat();
+            // With the next `tick` the page would say for a moment that the bed is cool, and still wait for it.
+            self.cool_down();
         }
         self.confirm();
         if said == Said::Everything {

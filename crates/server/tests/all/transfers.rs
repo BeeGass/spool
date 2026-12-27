@@ -205,7 +205,7 @@ async fn half_a_file_is_never_printed() {
         panic!("{failure:?}");
     };
     assert_eq!(of, size);
-    assert!((900_000..size).contains(&done), "{done}");
+    assert_eq!(done, 1_000_000, "what has arrived, not what was sent");
     assert_eq!(
         view.screen,
         Screen::Nothing,

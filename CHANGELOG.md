@@ -4,6 +4,10 @@ What has changed for the people who use SPOOL. The versions follow [semantic ver
 
 ## Unreleased
 
+- 2026-12-26 -- When a copy to the stick breaks off, the app says how much has arrived. It used to say how much had been sent, which could be the whole file
+- 2026-12-26 -- Once the bed is cool, the page says so and stops waiting for it at the same moment, and not up to a second apart
+- 2026-12-26 -- `GET /app/still` answers with 204 as long as there is no picture, and no longer with 404, which browsers write down as a mistake
+
 ## 0.1.0 -- 2026-12-26
 
 - 2026-12-26 -- The console: a service for one Bambu Lab X2D in LAN Only and Developer Mode, with or without an AMS. It takes sliced files, starts, pauses and stops prints, skips single parts, loads and dries filament, sets heat, fans, light and speed, moves the head, and keeps timelapses and a log

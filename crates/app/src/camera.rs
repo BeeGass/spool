@@ -268,7 +268,7 @@ pub fn start(app: App) {
 }
 
 async fn fetch_still(camera: Camera, address: String) {
-    if let Ok((picture, taken)) = fetch::picture(&address).await {
+    if let Ok(Some((picture, taken))) = fetch::picture(&address).await {
         show(camera, &picture, taken.map(|taken| Timestamp(taken as i64)));
     }
 }

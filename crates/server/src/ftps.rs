@@ -107,8 +107,8 @@ impl Files {
         Ok(files)
     }
 
-    /// Writes a file to the stick. `done` counts the bytes on the way. Whether they have all arrived, only
-    /// `size` can say afterwards.
+    /// Writes a file to the stick. `done` counts the bytes on the way. How many of them have arrived, only
+    /// `size` can say afterwards, also when the printer has hung up in the middle.
     pub async fn store(
         &mut self,
         path: &str,
@@ -121,13 +121,20 @@ impl Files {
         let mut piece = vec![0; PIECE];
         loop {
             let read = from.read(&mut piece).await?;
-            if read == 0 {
-                break;
+            let sent = if read == 0 {
+                in_time(LONG_PATIENCE, data.shutdown()).await
+            } else {
+                in_time(LONG_PATIENCE, data.write_all(&piece[..read])).await
+            };
+            match sent {
+                Ok(()) if read > 0 => {
+                    done.fetch_add(read as u64, Ordering::Relaxed);
+                }
+                // A printer that cannot go on hangs up here, and still answers on the other connection.
+                Ok(()) | Err(Error::Broke(_)) => break,
+                Err(error) => return Err(error),
             }
-            in_time(LONG_PATIENCE, data.write_all(&piece[..read])).await?;
-            done.fetch_add(read as u64, Ordering::Relaxed);
         }
-        in_time(LONG_PATIENCE, data.shutdown()).await?;
         // Some say that the transfer has failed although all of it is there.
         self.reply(LONG_PATIENCE).await?;
         // Not before: the printer has sent something of its encryption that nobody reads. To hang up on that
