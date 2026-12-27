@@ -9,25 +9,25 @@ Take the file for your system from the [latest release](https://github.com/BeeGa
 ### Debian, Ubuntu, Raspberry Pi OS
 
 ```sh
-sudo apt install ./spool_0.1.0-1_amd64.deb      # or _arm64.deb
+sudo apt install ./spool_0.1.1-1_amd64.deb      # or _arm64.deb
 ```
 
 ### Fedora, Rocky, Alma
 
 ```sh
-sudo dnf install --nogpgcheck ./spool-0.1.0-1.x86_64.rpm
+sudo dnf install --nogpgcheck ./spool-0.1.1-1.x86_64.rpm
 ```
 
 ### openSUSE
 
 ```sh
-sudo zypper install --allow-unsigned-rpm ./spool-0.1.0-1.x86_64.rpm
+sudo zypper install --allow-unsigned-rpm ./spool-0.1.1-1.x86_64.rpm
 ```
 
 ### Arch
 
 ```sh
-sudo pacman -U spool-0.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U spool-0.1.1-1-x86_64.pkg.tar.zst
 ```
 
 ### Alpine
@@ -35,7 +35,7 @@ sudo pacman -U spool-0.1.0-1-x86_64.pkg.tar.zst
 Without the guard, which needs systemd.
 
 ```sh
-sudo apk add --allow-untrusted ./spool_0.1.0-r1_x86_64.apk
+sudo apk add --allow-untrusted ./spool_0.1.1-r1_x86_64.apk
 ```
 
 ### Any other
@@ -43,13 +43,13 @@ sudo apk add --allow-untrusted ./spool_0.1.0-r1_x86_64.apk
 Without a service and without the guard.
 
 ```sh
-sudo tar -xzf spool-0.1.0-linux-x86_64.tar.gz -C /usr/local --strip-components=1
+sudo tar -xzf spool-0.1.1-linux-x86_64.tar.gz -C /usr/local --strip-components=1
 ```
 
 The packages carry no signature of their own, which is why some of these commands have to be told so. Instead every file of a release has a signed statement about the commit and the workflow that made it. GitHub's own program checks it:
 
 ```sh
-gh attestation verify spool_0.1.0-1_amd64.deb --repo BeeGass/spool
+gh attestation verify spool_0.1.1-1_amd64.deb --repo BeeGass/spool
 ```
 
 ## 2. Start it

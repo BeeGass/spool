@@ -32,6 +32,6 @@ Fixes go into the newest release. Older ones do not get any.
 Every file of a release, and the container, carries a signed statement about the commit and the workflow that made it:
 
 ```sh
-gh attestation verify spool_0.1.0-1_amd64.deb --repo BeeGass/spool
-gh attestation verify oci://ghcr.io/beegass/spool:0.1.0 --repo BeeGass/spool
+gh attestation verify spool_0.1.1-1_amd64.deb --repo BeeGass/spool
+gh attestation verify oci://ghcr.io/beegass/spool:0.1.1 --repo BeeGass/spool
 ```

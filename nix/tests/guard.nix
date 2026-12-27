@@ -500,11 +500,19 @@ in
             printer.succeed("systemctl stop flood.service")
             time.sleep(4)
             broken_at = int(host.succeed("date +%s%3N"))
-            host.succeed(
-                "nft flush chain inet spool_guard first_wall",
-                "nft flush set inet spool_guard tries",
-            )
-            printer.succeed(flood)
+            # The first alarm is kept. Give the watcher both destinations on its first look,
+            # or it can report missing rules before the printer has even started sending.
+            host.succeed(f"flock {RUN}/lock systemctl kill --signal=STOP spool-guard-watch.service")
+            try:
+                host.succeed(
+                    "nft flush chain inet spool_guard first_wall",
+                    "nft flush set inet spool_guard tries",
+                )
+                expect([{"from": PRINTER, "to": HOME, "udp": 5000}], "got_past")
+                expect([{"from": PRINTER, "to": INTERNET, "udp": 5000}], "got_past", "past_internet")
+                printer.succeed(flood)
+            finally:
+                host.succeed("systemctl kill --signal=CONT spool-guard-watch.service")
             wifi_is("inactive", timeout=15)
             host.succeed(f"test -e {KEPT}/off")
             wait_for_reading(".off != null and (.wifi | not)")

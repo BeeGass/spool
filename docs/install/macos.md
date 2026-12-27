@@ -40,18 +40,18 @@ Then `brew services restart spool`. [Configuration](../reference/configuration.m
 
 ## Without Homebrew
 
-Take `spool-0.1.0-macos-aarch64.tar.gz` for an Apple processor, or `-x86_64` for an Intel one, from the [latest release](https://github.com/BeeGass/spool/releases/latest):
+Take `spool-0.1.1-macos-aarch64.tar.gz` for an Apple processor, or `-x86_64` for an Intel one, from the [latest release](https://github.com/BeeGass/spool/releases/latest):
 
 ```sh
 mkdir -p ~/Applications/spool
-tar -xzf ~/Downloads/spool-0.1.0-macos-aarch64.tar.gz -C ~/Applications/spool --strip-components=1
+tar -xzf ~/Downloads/spool-0.1.1-macos-aarch64.tar.gz -C ~/Applications/spool --strip-components=1
 ~/Applications/spool/bin/spool --open
 ```
 
 Nobody has signed these programs with an account at Apple, so macOS refuses to start what a browser has loaded ("Apple could not verify"). Check where the file comes from, and then take the mark off:
 
 ```sh
-gh attestation verify ~/Downloads/spool-0.1.0-macos-aarch64.tar.gz --repo BeeGass/spool
+gh attestation verify ~/Downloads/spool-0.1.1-macos-aarch64.tar.gz --repo BeeGass/spool
 xattr -dr com.apple.quarantine ~/Applications/spool
 ```
 

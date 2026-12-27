@@ -104,14 +104,14 @@ A small machine can load the finished programs of a release, the same ones that 
 
 ```nix
 {
-  inputs.spool.url = "github:BeeGass/spool/v0.1.0";
+  inputs.spool.url = "github:BeeGass/spool/v0.1.1";
 }
 ```
 
 Then look up the checksum of the archive for your processor, and tell it the module:
 
 ```sh
-curl -fsSL https://github.com/BeeGass/spool/releases/download/v0.1.0/SHA256SUMS | grep linux-aarch64
+curl -fsSL https://github.com/BeeGass/spool/releases/download/v0.1.1/SHA256SUMS | grep linux-aarch64
 ```
 
 ```nix

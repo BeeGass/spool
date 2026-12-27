@@ -18,7 +18,7 @@ body:
     id: version
     attributes:
       label: Version of SPOOL
-      placeholder: "0.1.0"
+      placeholder: "0.1.1"
     validations:
       required: true
   - type: checkboxes

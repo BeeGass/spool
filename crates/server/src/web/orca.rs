@@ -60,6 +60,7 @@ fn answer(web: &Shared, name: &str, taken: Result<(), NotTaken>) -> Response {
             says(StatusCode::UNPROCESSABLE_ENTITY, &text)
         }
         Err(NotTaken::BrokeOff) => says(StatusCode::BAD_REQUEST, "The file did not arrive whole"),
+        Err(NotTaken::Gone) => says(StatusCode::SERVICE_UNAVAILABLE, "The service is stopping"),
         Err(NotTaken::Failed(error)) => {
             web.trouble.say("a file that arrived", error);
             let text = "The server could not write the file";
