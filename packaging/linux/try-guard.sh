@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tries the installed package with a Wi-Fi of the printer's own, on simulated radios. The printer is the one made
-# of software, in a network of its own, so it is as far away as a real one. It ends with what the printer got.
+# of software, in a network of its own, so it is as far away as a real one. In the end the package is removed, and
+# nothing of it may be left.
 #
 # Only for a machine that nobody needs afterwards: it changes the network, and needs root. CI runs it on Ubuntu.
 # It needs the packages hostapd, nftables, wpasupplicant, busybox, iw, curl and jq.
@@ -126,5 +127,11 @@ until_it 60 "nobody has raised the alarm" gets_past
 until_it 20 "the Wi-Fi is still on" sh -c "! systemctl is-active --quiet spool-wifi.service"
 jq . $KEPT/off
 [ "$(jq .packets $KEPT/off)" -gt 0 ] || fail "the alarm has another reason"
+
+step "Removing it takes everything back"
+apt-get purge -q -y spool
+left=$(find /etc /usr/bin /usr/lib/systemd /var/lib \( -name "spool*" -o -name "*-spool*" \))
+[ -z "$left" ] || fail "this is still there: $left"
+if nft list table inet spool_guard >/dev/null 2>&1; then fail "the rules are still there"; fi
 
 step "All of it works."

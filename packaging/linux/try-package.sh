@@ -1,5 +1,6 @@
 #!/bin/sh
-# Installs the package in a fresh container and opens the app there, with the printer made of software.
+# Installs the package in a fresh container, opens the app there with the printer made of software, and removes
+# the package again.
 # Usage: docker run --rm --volume <dist>:/dist:ro --volume <this folder>:/try:ro <image> sh /try/try-package.sh
 set -eu
 
@@ -40,4 +41,13 @@ until curl --fail --silent http://127.0.0.1:18092/health; do
 done
 curl --fail --silent http://127.0.0.1:18092/ | grep '<title>'
 kill $!
+
+case $system in
+  debian | ubuntu) apt-get remove -q -y spool ;;
+  fedora | rocky | almalinux) dnf remove -y spool ;;
+  opensuse*) zypper --non-interactive remove spool ;;
+  arch) pacman -R --noconfirm spool ;;
+  alpine) apk del spool ;;
+esac
+[ ! -e /usr/bin/spool ] || { echo "the program is still there" >&2 && exit 1; }
 echo "== It works on $system"

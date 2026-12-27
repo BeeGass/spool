@@ -131,6 +131,11 @@ jobs:
           name: dist
           path: dist
       - run: |
+          # Docker Hub turns a request down now and then.
+          for pause in 5 15 30 60 120; do
+            if docker pull --quiet "$IMAGE"; then break; fi
+            sleep "$pause"
+          done
           docker run --rm --volume "$PWD/dist:/dist:ro" --volume "$PWD/packaging/linux:/try:ro" "$IMAGE" \
             sh /try/try-package.sh
         env:
@@ -170,7 +175,11 @@ jobs:
         with:
           name: dist
           path: dist
-      - run: docker build --file packaging/container/Containerfile --tag spool dist
+      - run: |
+          for pause in 5 15 30 60 120; do
+            if docker build --file packaging/container/Containerfile --tag spool dist; then break; fi
+            sleep "$pause"
+          done
       - run: |
           docker run --rm spool --version
           docker run --detach --name try --network host spool try --port 18092
@@ -211,6 +220,8 @@ jobs:
           brew test try/spool/spool
           brew style try/spool
           spool --version
+          brew uninstall try/spool/spool
+          [ ! -e "$(brew --prefix)/bin/spool" ]
 
   windows:
     name: Try it on Windows (${{ matrix.arch }})
