@@ -1,0 +1,11 @@
+[alias]
+# Builds the app for the browser, and puts it into target/app. Everything else needs that first.
+pack = "run --quiet --package pack --"
+# The program itself: `cargo spool try` shows the app with a printer made of software.
+spool = "run --quiet --package spool --"
+# Checks the pages in Chrome, measures them, and draws the pictures of the documents.
+look = "run --quiet --package look --"
+
+# Nobody has to install a library from Microsoft first.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -1,0 +1,80 @@
+[package]
+name = "spool-app"
+description = "The pages of SPOOL, for the browser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+js-sys = { workspace = true }
+leptos = { workspace = true }
+spool-core = { workspace = true }
+serde = { workspace = true }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+
+[dependencies.web-sys]
+workspace = true
+features = [
+  "AbortSignal",
+  "Animation",
+  "BinaryType",
+  "Blob",
+  "Cache",
+  "CacheStorage",
+  "Clipboard",
+  "CssStyleDeclaration",
+  "Document",
+  "DomRect",
+  "Element",
+  "Event",
+  "EventTarget",
+  "File",
+  "FileList",
+  "Headers",
+  "History",
+  "HtmlButtonElement",
+  "HtmlDialogElement",
+  "HtmlDivElement",
+  "HtmlElement",
+  "HtmlImageElement",
+  "HtmlInputElement",
+  "HtmlMediaElement",
+  "HtmlSelectElement",
+  "HtmlVideoElement",
+  "KeyboardEvent",
+  "Location",
+  "MediaQueryList",
+  "MessageEvent",
+  "MouseEvent",
+  "Navigator",
+  "Node",
+  "NodeList",
+  "Performance",
+  "PointerEvent",
+  "PopStateEvent",
+  "ProgressEvent",
+  "Request",
+  "RequestInit",
+  "Response",
+  "ResponseInit",
+  "ScrollBehavior",
+  "ScrollToOptions",
+  "Storage",
+  "Url",
+  "UserActivation",
+  "VisibilityState",
+  "WebSocket",
+  "Window",
+  "XmlHttpRequest",
+  "XmlHttpRequestEventTarget",
+  "XmlHttpRequestResponseType",
+  "XmlHttpRequestUpload",
+  "console",
+]

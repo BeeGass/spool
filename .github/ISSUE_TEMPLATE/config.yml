@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Something the printer or a stranger could abuse
+    url: https://github.com/BeeGass/spool/security/advisories/new
+    about: Please report it here, where only the maintainers read it.
+  - name: Something does not work
+    url: https://github.com/BeeGass/spool/blob/main/docs/troubleshooting.md
+    about: The usual reasons, and what to do about each.
+  - name: Questions, and what you have built with it
+    url: https://github.com/BeeGass/spool/discussions
+    about: For everything that is not a mistake in the program.

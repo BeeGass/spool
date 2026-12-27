@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+# The console as a service on Alpine: `rc-update add spool` and `rc-service spool start`.
+
+name="SPOOL"
+description="Console of the 3D printer"
+supervisor="supervise-daemon"
+command="/usr/bin/spool"
+command_args="--config /etc/spool/spool.conf --state /var/lib/spool --run /run/spool"
+command_user="spool:spool"
+respawn_delay=2
+output_logger="logger -t spool"
+error_logger="logger -t spool"
+
+depend() {
+	need net
+	after firewall
+}
+
+start_pre() {
+	checkpath --directory --owner spool:spool --mode 0700 /var/lib/spool /run/spool
+}

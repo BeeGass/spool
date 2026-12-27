@@ -1,0 +1,51 @@
+# The packages for Linux. packaging/build.sh runs nfpm with it, and fills in what stands in capital letters.
+name: spool
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+release: "1"
+section: utils
+priority: optional
+maintainer: Bryan Gass <44324535+BeeGass@users.noreply.github.com>
+description: |
+  Private console for a Bambu Lab 3D printer.
+  No account and no cloud: a phone app and a service on your own hardware, and a guard that gives the printer a
+  Wi-Fi of its own from which nothing leads to the internet.
+homepage: https://github.com/BeeGass/spool
+license: MIT
+
+contents:
+  - src: ${TREE}/
+    dst: /usr
+    type: tree
+    expand: true
+  - src: packaging/linux/spool.conf
+    dst: /etc/spool/spool.conf
+    type: config|noreplace
+  - src: packaging/linux/openrc
+    dst: /etc/init.d/spool
+    packager: apk
+    file_info:
+      mode: 0755
+
+scripts:
+  postinstall: packaging/linux/after-install.sh
+  preremove: packaging/linux/before-remove.sh
+  postremove: packaging/linux/after-remove.sh
+
+archlinux:
+  packager: Bryan Gass <44324535+BeeGass@users.noreply.github.com>
+  scripts:
+    postupgrade: packaging/linux/after-install.sh
+
+overrides:
+  deb:
+    # ffmpeg makes the pictures for the alerts. The other two are for the guard, which says so if they are missing.
+    recommends: [ffmpeg]
+    suggests: [hostapd, nftables, ntfy]
+  rpm:
+    recommends: [/usr/bin/ffmpeg]
+    suggests: [hostapd, nftables, systemd-networkd]
+  apk:
+    scripts:
+      preinstall: packaging/linux/alpine-user.sh

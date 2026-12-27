@@ -1,0 +1,7 @@
+# actionlint 1.7.12 does not know `$/` yet, with which GitHub names what lies in the same repository:
+# https://github.blog/changelog/2026-07-30-reference-same-repository-actions-with-self-repository-syntax/
+paths:
+  .github/workflows/*.yml:
+    ignore:
+      - 'specifying action "\$/.+" in invalid format'
+      - 'reusable workflow call "\$/.+" at "uses" is not following the format'

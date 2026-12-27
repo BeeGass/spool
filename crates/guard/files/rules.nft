@@ -1,0 +1,142 @@
+# The rules that keep the 3D printer in its own network. `spool-guard load` fills in what stands between two @
+# and loads them. `spool-guard rules` prints the result.
+#
+# A drop here is final. An accept only passes the packet on to the ordinary firewall. src/table.rs reads this
+# table, and has the names and the kinds of addresses too. Whoever changes a rule changes it in
+# models/Walls.lean as well, where it is proven that nothing gets past them.
+
+# Taken away and made anew in one step, so there is never a moment without rules.
+table inet spool_guard
+delete table inet spool_guard
+
+table inet spool_guard {
+  counter answers { }
+  counter joining { }
+  counter leftovers { }
+  counter tried_nearby { }
+  counter tried_time { }
+  counter tried_home { }
+  counter tried_internet { }
+  counter got_past { }
+  counter past_internet { }
+  counter strangers { }
+  counter service_out { }
+
+  set nearby {
+    type ipv4_addr
+    flags interval
+    elements = { 0.0.0.0/8, 169.254.0.0/16, @EVERYBODY@, 224.0.0.0/4, 255.255.255.255 }
+  }
+
+  set home {
+    type ipv4_addr
+    flags interval
+    elements = { 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 }
+  }
+
+  # The latest tries: where to, which protocol, which port. Each entry lives for a day.
+  set tries {
+    type ipv4_addr . inet_proto . inet_service
+    flags dynamic, timeout
+    timeout 1d
+    size 512
+  }
+
+  set tries6 {
+    type ipv6_addr . inet_proto . inet_service
+    flags dynamic, timeout
+    timeout 1d
+    size 512
+  }
+
+  # The first wall: the moment a packet from the printer arrives.
+  chain first_wall {
+    type filter hook prerouting priority mangle - 10; policy accept;
+    iifname != "printer0" accept
+
+    # The printer's answers in conversations that the server began, and errors about those. Only under its
+    # own address: with a forged one it could answer in place of somebody else.
+    ip saddr @PRINTER@ ip daddr @HOST@ ct state established ct direction reply counter name answers accept
+    ip saddr @PRINTER@ ip daddr @HOST@ meta l4proto icmp ct state related ct direction reply counter name answers accept
+
+    # Asking for its address.
+    ip saddr { 0.0.0.0, @PRINTER@ } ip daddr { 255.255.255.255, @HOST@ } udp sport 68 udp dport 67 counter name joining accept
+    # What the server answers to everybody comes back to itself here. Not a try.
+    ip saddr @HOST@ ip daddr 255.255.255.255 udp sport 67 udp dport 68 drop
+
+    # The rest of old conversations after the console started again. Not a try either.
+    ip saddr @PRINTER@ ip daddr @HOST@ tcp sport { 322, 990, 8883, 50000-50100 } tcp flags & (syn | ack) != syn counter name leftovers drop
+
+    # Everything else is a try: remember it, count it by where it was going, drop it.
+    meta l4proto { tcp, udp } update @tries { ip daddr . meta l4proto . th dport counter }
+    meta l4proto { tcp, udp } update @tries6 { ip6 daddr . meta l4proto . th dport counter }
+    ip daddr @nearby udp dport 123 counter name tried_time drop
+    ip daddr @nearby counter name tried_nearby drop
+    ip6 daddr { fe80::/10, ff00::/8 } udp dport 123 counter name tried_time drop
+    ip6 daddr { fe80::/10, ff00::/8 } counter name tried_nearby drop
+    ip daddr @HOST@ udp dport 123 counter name tried_time drop
+    ip daddr @home counter name tried_home drop
+    ip6 daddr fc00::/7 counter name tried_home drop
+    counter name tried_internet drop
+  }
+
+  # What the second wall does with a packet before it drops it: count it, and remember where it was
+  # going, because that is the first question when the first wall is broken.
+  chain caught {
+    counter name got_past
+    meta l4proto { tcp, udp } update @tries { ip daddr . meta l4proto . th dport counter }
+    meta l4proto { tcp, udp } update @tries6 { ip6 daddr . meta l4proto . th dport counter }
+    ip daddr @nearby return
+    ip daddr @home return
+    ip6 daddr { fe80::/10, ff00::/8, fc00::/7 } return
+    counter name past_internet
+  }
+
+  # The second wall, in the three places where a packet can go from there. It lets the same packets
+  # through, so it only ever catches one if the first wall is broken. A single one switches the Wi-Fi
+  # off. The drops stand here, so that they need no other chain.
+  chain into_host {
+    type filter hook input priority filter - 10; policy accept;
+    iifname != "printer0" accept
+    ip saddr @PRINTER@ ip daddr @HOST@ ct state established ct direction reply accept
+    ip saddr @PRINTER@ ip daddr @HOST@ meta l4proto icmp ct state related ct direction reply accept
+    ip saddr { 0.0.0.0, @PRINTER@ } ip daddr { 255.255.255.255, @HOST@ } udp sport 68 udp dport 67 accept
+    jump caught
+    drop
+  }
+
+  chain through_host {
+    type filter hook forward priority filter - 10; policy accept;
+    iifname "printer0" jump caught
+    iifname "printer0" drop
+    oifname "printer0" drop
+  }
+
+  chain out_of_host {
+    type filter hook postrouting priority 300; policy accept;
+    oifname { "lo", "printer0" } accept
+    ip saddr @PRINTER@ jump caught
+    ip saddr @PRINTER@ drop
+    ct original ip saddr @PRINTER@ jump caught
+    ct original ip saddr @PRINTER@ drop
+  }
+
+  # The other direction: who may talk to the printer, and where the console itself may go.
+  chain from_host {
+    type filter hook output priority filter - 10; policy accept;
+    # While the Wi-Fi is off, the printer's network is not there, and what is meant for it would go to
+    # the router at home. The console keeps trying until the printer is back, so this is not a try to
+    # get out.
+    ip daddr { @HOST@, @PRINTER@, @EVERYBODY@ } oifname != { "lo", "printer0" } reject with icmp type host-unreachable
+    meta skuid "@SERVICE@" oifname != { "lo", "printer0" } counter name service_out drop
+    # A name server on this machine would pass its questions on to the internet.
+    meta skuid "@SERVICE@" meta l4proto { tcp, udp } th dport 53 counter name service_out drop
+    oifname != "printer0" accept
+    ct state established,related accept
+    meta skuid "@SERVICE@" ip daddr @PRINTER@ tcp dport { 322, 990, 8883, 50000-50100 } accept
+    ip saddr @HOST@ udp sport 67 udp dport 68 accept
+    meta l4proto igmp drop
+    meta nfproto ipv6 drop
+    counter name strangers drop
+  }
+}

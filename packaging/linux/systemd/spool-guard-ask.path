@@ -1,0 +1,16 @@
+[Unit]
+Description=Wait for the console of the 3D printer to ask for something
+Documentation=https://github.com/BeeGass/spool/blob/main/docs/explanation/isolation.md
+ConditionPathExists=/etc/spool/guard.conf
+
+[Path]
+# The console has no rights. It asks by creating an empty file with one of three names.
+PathExists=/run/spool/ask/open
+PathExists=/run/spool/ask/pin
+PathExists=/run/spool/ask/on
+# Something that cannot be taken away would otherwise start the helper over and over.
+TriggerLimitIntervalSec=1min
+TriggerLimitBurst=30
+
+[Install]
+WantedBy=multi-user.target

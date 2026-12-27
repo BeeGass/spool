@@ -1,0 +1,16 @@
+# The console in a container. packaging/build.sh has to come first, and its folder is what this is built from:
+#
+#   docker build --file packaging/container/Containerfile dist
+#
+# docs/install/container.md says how to run it.
+FROM docker.io/library/alpine:3.25.1
+
+# On a whole system systemd or OpenRC make the folder. A new volume takes over whose it is.
+RUN --mount=type=bind,target=/dist \
+    apk add --no-cache --allow-untrusted ffmpeg /dist/spool_*_"$(uname -m)".apk \
+    && install -d -o spool -g spool -m 700 /var/lib/spool
+
+USER spool
+ENV STATE_DIRECTORY=/var/lib/spool RUNTIME_DIRECTORY=/run/spool
+VOLUME /var/lib/spool
+ENTRYPOINT ["/usr/bin/spool"]

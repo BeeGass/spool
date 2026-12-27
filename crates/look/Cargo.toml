@@ -1,0 +1,24 @@
+[package]
+name = "look"
+description = "Checks the pages of SPOOL in Chrome, measures them, and draws the pictures for the documents"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64 = { workspace = true }
+futures-util = { workspace = true }
+lexopt = { workspace = true }
+pretend = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+spool-core = { workspace = true, features = ["files"] }
+spool-demo = { workspace = true }
+spool-server = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-tungstenite = { workspace = true }

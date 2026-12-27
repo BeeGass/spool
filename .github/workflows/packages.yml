@@ -1,0 +1,272 @@
+# Compiles SPOOL for every system, makes everything that people download, and installs each of it once.
+name: Packages
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  app:
+    name: The app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: nix develop --command cargo pack
+      - run: nix develop .#release --command packaging/notices.sh target/notices.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parts-app
+          path: |
+            target/app
+            target/notices.txt
+          if-no-files-found: error
+
+  programs:
+    name: The programs for ${{ matrix.system }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: linux-x86_64, runner: ubuntu-24.04, target: x86_64-unknown-linux-musl }
+          - { system: linux-aarch64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          # The Mac with Apple's own processor compiles this one too, in a third of the time.
+          - { system: macos-x86_64, runner: macos-26, target: x86_64-apple-darwin }
+          - { system: macos-aarch64, runner: macos-26, target: aarch64-apple-darwin }
+          - { system: windows-x86_64, runner: windows-2025, target: x86_64-pc-windows-msvc }
+          - { system: windows-aarch64, runner: windows-11-arm, target: aarch64-pc-windows-msvc }
+    env:
+      SYSTEM: ${{ matrix.system }}
+      TARGET: ${{ matrix.target }}
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install && rustup target add "$TARGET"
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -q -y --no-install-recommends musl-tools
+      - run: cargo build --locked --release --target "$TARGET" --package spool
+      - if: runner.os == 'Linux'
+        run: cargo build --locked --release --target "$TARGET" --package spool-guard
+      - run: |
+          mkdir -p "parts/$SYSTEM"
+          for program in spool spool-guard spool.exe; do
+            if [ -f "target/$TARGET/release/$program" ]; then cp "target/$TARGET/release/$program" "parts/$SYSTEM/"; fi
+          done
+          ls -l "parts/$SYSTEM"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parts-${{ matrix.system }}
+          path: parts
+          if-no-files-found: error
+
+  bundle:
+    name: Archives, packages and installers
+    needs: [app, programs]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: parts-*
+          merge-multiple: true
+          path: parts
+      - run: nix develop .#release --command packaging/build.sh parts dist
+      - run: packaging/macos/formula.sh dist >dist/spool.rb
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+
+  linux:
+    name: Try it on ${{ matrix.image }} (${{ matrix.arch }})
+    needs: bundle
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+        image:
+          - debian:12
+          - debian:13
+          - ubuntu:24.04
+          - ubuntu:26.04
+          - fedora:latest
+          - rockylinux/rockylinux:10
+          - opensuse/tumbleweed:latest
+          - alpine:3.25
+          - archlinux:latest
+        exclude:
+          # Arch itself is only for x86_64.
+          - { arch: aarch64, image: "archlinux:latest" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - run: |
+          # Docker Hub turns a request down now and then.
+          for pause in 5 15 30 60 120; do
+            if docker pull --quiet "$IMAGE"; then break; fi
+            sleep "$pause"
+          done
+          docker run --rm --volume "$PWD/dist:/dist:ro" --volume "$PWD/packaging/linux:/try:ro" "$IMAGE" \
+            sh /try/try-package.sh
+        env:
+          IMAGE: ${{ matrix.image }}
+
+  own-wifi:
+    name: Try the printer's own Wi-Fi on Ubuntu
+    needs: bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -q -y --no-install-recommends ./dist/spool_*_amd64.deb \
+            busybox curl hostapd iw jq nftables wpasupplicant
+          # Some kernels have the simulated radio in a package of its own.
+          modinfo mac80211_hwsim >/dev/null || sudo apt-get install -q -y "linux-modules-extra-$(uname -r)"
+      - run: sudo packaging/linux/try-guard.sh
+
+  nixos:
+    name: Try it on NixOS
+    needs: bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      # With the archive in the store already, nobody asks for a release that does not exist yet.
+      - run: |
+          archive=$(echo dist/spool-*-linux-x86_64.tar.gz)
+          nix-store --add-fixed sha256 "$archive"
+          nix build --impure --print-build-logs --file nix/tests/release.nix \
+            --argstr release "$(sha256sum "$archive" | cut -d ' ' -f 1)"
+
+  container:
+    name: Try the container
+    needs: bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - run: |
+          for pause in 5 15 30 60 120; do
+            if docker build --file packaging/container/Containerfile --tag spool dist; then break; fi
+            sleep "$pause"
+          done
+      - run: |
+          docker run --rm spool --version
+          docker run --detach --name try --network host spool try --port 18092
+          docker run --detach --name real --network host --read-only --tmpfs /run/spool:uid=100,mode=0700 \
+            --volume spool:/var/lib/spool spool
+          for port in 18092 8092; do
+            curl --fail --silent --show-error --retry 30 --retry-delay 1 --retry-connrefused \
+              "http://127.0.0.1:$port/" | grep '<title>'
+          done
+          docker logs try
+          docker logs real
+
+  macos:
+    name: Try it on macOS (${{ matrix.arch }})
+    needs: bundle
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: aarch64, runner: macos-26 }
+          # Homebrew has no finished ffmpeg for Intel any more, and compiling it takes longer than this may.
+          - { arch: x86_64, runner: macos-26-intel, without: --without-ffmpeg }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Install the formula, with the files from here
+        run: |
+          brew tap-new --no-git try/spool
+          packaging/macos/formula.sh dist "file://$PWD/dist" >"$(brew --repository try/spool)/Formula/spool.rb"
+          brew install try/spool/spool ${{ matrix.without }}
+          brew test try/spool/spool
+          spool --version
+      # On an Intel Mac it would have to compile its own helpers first, which takes hours.
+      - name: Look at its style
+        if: matrix.arch == 'aarch64'
+        run: brew style try/spool
+      - name: Remove it again
+        run: |
+          brew uninstall try/spool/spool
+          [ ! -e "$(brew --prefix)/bin/spool" ]
+
+  windows:
+    name: Try it on Windows (${{ matrix.arch }})
+    needs: bundle
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: windows-2025 }
+          - { arch: aarch64, runner: windows-11-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - run: packaging/windows/try-installer.ps1 -System ${{ matrix.arch }}
+        shell: pwsh

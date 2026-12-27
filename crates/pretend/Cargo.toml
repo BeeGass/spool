@@ -1,0 +1,29 @@
+[package]
+name = "pretend"
+description = "A 3D printer made of software, for the tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum = { workspace = true }
+base64 = { workspace = true }
+bytes = { workspace = true }
+md-5 = { workspace = true }
+png = { workspace = true }
+spool-core = { workspace = true, features = ["files"] }
+rcgen = { workspace = true }
+rumqttc = { workspace = true }
+rustls = { workspace = true }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+tokio = { workspace = true }
+tokio-rustls = { workspace = true }
+zip = { workspace = true }
+
+[[test]]
+name = "all"
+path = "tests/all/main.rs"

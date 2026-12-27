@@ -1,0 +1,41 @@
+[Unit]
+Description=Do what the console of the 3D printer has asked for
+Documentation=https://github.com/BeeGass/spool/blob/main/docs/explanation/isolation.md
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/spool-guard ask
+
+# It runs as root, but may change nothing except the rules of the network and the files in these folders. The
+# second right is for taking the console's question away: the folder that it lies in belongs to the console.
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_DAC_OVERRIDE
+ReadWritePaths=-/run/spool
+Group=spool
+StateDirectory=spool-wifi
+StateDirectoryMode=0750
+RuntimeDirectory=spool-guard
+RuntimeDirectoryPreserve=yes
+
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_NETLINK AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+MemoryMax=64M
+TasksMax=16

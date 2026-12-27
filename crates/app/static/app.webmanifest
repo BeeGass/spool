@@ -1,0 +1,37 @@
+{
+  "id": "/",
+  "name": "Printer",
+  "short_name": "Printer",
+  "description": "Watch and run the 3D printer at home",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#171916",
+  "theme_color": "#171916",
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
+  "icons": [
+    { "src": "/a/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/a/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/a/icon-full-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/a/icon-plain-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
+  ],
+  "shortcuts": [
+    { "name": "Files", "url": "/files" },
+    { "name": "Filament", "url": "/filament" },
+    { "name": "Control", "url": "/control" }
+  ],
+  "share_target": {
+    "action": "/files/add",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "file",
+          "accept": [".3mf", "model/3mf", "application/vnd.ms-package.3dmanufacturing-3dmodel+xml", "application/zip", "application/octet-stream"]
+        }
+      ]
+    }
+  }
+}
