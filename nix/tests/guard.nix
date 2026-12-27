@@ -502,6 +502,8 @@ in
             broken_at = int(host.succeed("date +%s%3N"))
             # The first alarm is kept. Give the watcher both destinations on its first look,
             # or it can report missing rules before the printer has even started sending.
+            invocation = "systemctl show --property=InvocationID --value spool-guard-watch.service"
+            watching = host.succeed(invocation).strip()
             host.succeed(f"flock {RUN}/lock systemctl kill --signal=STOP spool-guard-watch.service")
             try:
                 host.succeed(
@@ -514,6 +516,7 @@ in
             finally:
                 host.succeed("systemctl kill --signal=CONT spool-guard-watch.service")
             wifi_is("inactive", timeout=15)
+            assert watching and host.succeed(invocation).strip() == watching, "the watcher exited on resume"
             host.succeed(f"test -e {KEPT}/off")
             wait_for_reading(".off != null and (.wifi | not)")
             nobody_heard_anything()

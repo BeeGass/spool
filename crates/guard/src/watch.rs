@@ -74,7 +74,7 @@ impl Bell {
             .map_err(|source| Error::file(path, source))
     }
 
-    /// Waits for this long, or until somebody rings.
+    /// A signal can interrupt the wait. Look at the counters then too, before waiting again.
     fn wait(&self, time: Duration) -> Result<bool> {
         let heard = self
             .0
@@ -85,7 +85,9 @@ impl Bell {
             Err(error)
                 if matches!(
                     error.kind(),
-                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
+                    io::ErrorKind::WouldBlock
+                        | io::ErrorKind::TimedOut
+                        | io::ErrorKind::Interrupted
                 ) =>
             {
                 Ok(false)

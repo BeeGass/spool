@@ -351,15 +351,16 @@ impl Hand<'_> {
 
     /// A panel on its way out can be caught. The key that happens to lie under the finger is not meant.
     async fn caught(&mut self) -> Result<(), Trouble> {
+        const LEAVING: &str = "touch.is_open() && touch.panel() > 70";
         self.tap("Stop").await?;
         self.soon("the question comes", "touch.panel() === 0")
             .await?;
-        let grip = self.point("touch.grip()").await?;
         self.slower(SLOW).await?;
-        self.flick(grip, 0.0, 60.0).await?;
+        // A busy browser can take a short flick for a slow pull. Start the same
+        // closing animation with a tap. `question` checks the flick itself.
+        self.tap("Keep printing").await?;
         // It goes on for a moment. The key is still on the screen then.
-        self.soon("it is on its way out", "touch.panel() > 70")
-            .await?;
+        self.soon("it is on its way out", LEAVING).await?;
         let on_key = self.point("touch.on('Stop the print')").await?;
         self.down(on_key).await?;
         sleep(TAP).await;
@@ -381,9 +382,8 @@ impl Hand<'_> {
         self.soon("it is back", "touch.is_open() && touch.panel() === 0")
             .await?;
 
-        self.flick(grip, 0.0, 60.0).await?;
-        self.soon("it is on its way out again", "touch.panel() > 70")
-            .await?;
+        self.tap("Keep printing").await?;
+        self.soon("it is on its way out again", LEAVING).await?;
         self.tap("Stop the print").await?;
         self.soon("a tap does not hold it up", "!touch.is_open()")
             .await?;
