@@ -110,7 +110,7 @@ active
 
 The app now begins with the password of the new Wi-Fi. Go on with [the printer itself](../printer-setup.md).
 
-What `setup` does is no secret: it writes `/etc/spool/guard.conf`, one file each for the name of the radio, its address, a kernel setting and the service, tells NetworkManager to leave the radio alone, and opens the port with which the printer asks for its address in `ufw` or `firewalld`, on that radio only. `sudo spool-guard remove` takes all of it back. [Isolation](../explanation/isolation.md) explains what the guard then does.
+What `setup` does is no secret: it writes `/etc/spool/guard.conf`, one file each for the name of the radio, its driver, its address, a kernel setting and the service, tells NetworkManager to leave the radio alone, and opens the port with which the printer asks for its address in `ufw` or `firewalld`, on that radio only. `sudo spool-guard remove` takes all of it back. [Isolation](../explanation/isolation.md) explains what the guard then does.
 
 ### If the signal is weak
 

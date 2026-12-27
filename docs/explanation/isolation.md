@@ -24,7 +24,7 @@ The words on this page: the **server** is the computer that SPOOL runs on. The *
 The guard takes over a radio that nothing else uses, calls it `printer0`, and lets hostapd make a Wi-Fi on it.
 
 - **The password** is made on the server and shown in the app, once you connect the printer. It has 20 random letters without `l`, `i` and `o`, which look like others on a small screen. That is $20 \cdot \log_2 23 \approx 90$ bits.
-- **Only the printer may join.** When you press Finish on the page "Connect the printer", its hardware address is pinned. Another device with the right password does not get in after that.
+- **Only the printer may join.** When you press Finish on the page "Connect the printer", its hardware address is pinned. Another device with the right password does not get in after that. For this hostapd has to check the password itself, and not the chip of the radio, which knows one password for everybody. Some versions of the driver files for a Raspberry Pi would leave it to the chip, so the setup switches that off.
 - **The network has four addresses**, a `/30`. The server is the first, the printer the second. The printer gets its address and nothing more: no router, no name server, no time server. So it does not even know a way out.
 - **The server answers for this one address only** (`arp_ignore`), so the printer cannot find the server's addresses in your other networks by asking for each.
 

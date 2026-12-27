@@ -226,6 +226,7 @@ in
       networking.firewall.interfaces.printer0.allowedUDPPorts = [ 67 ];
       # Otherwise it could find out this machine's other addresses by asking for each of them.
       boot.kernel.sysctl."net.ipv4.conf.printer0.arp_ignore" = 1;
+      boot.extraModprobeConfig = builtins.readFile ../crates/guard/files/modprobe.conf;
     })
   ]);
 }

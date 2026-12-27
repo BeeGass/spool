@@ -42,7 +42,7 @@ const NEEDS: [(&str, &[&str], &str); 3] = [
 const SYSTEM: [&str; 4] = ["usr/sbin", "usr/bin", "usr/local/sbin", "sbin"];
 
 /// The other files, each with a folder that is there if somebody reads it, and with what is in it.
-const FILES: [(&str, &str, &str); 4] = [
+const FILES: [(&str, &str, &str); 5] = [
     (
         "etc/systemd/network/20-spool-printer.network",
         "etc/systemd",
@@ -52,6 +52,11 @@ const FILES: [(&str, &str, &str); 4] = [
         "etc/sysctl.d/60-spool-printer.conf",
         "etc",
         include_str!("../files/sysctl.conf"),
+    ),
+    (
+        "etc/modprobe.d/60-spool-printer.conf",
+        "etc",
+        include_str!("../files/modprobe.conf"),
     ),
     (
         "etc/NetworkManager/conf.d/60-spool-printer.conf",
@@ -452,6 +457,9 @@ mod tests {
         assert!(
             !service.contains('@') && computer.has("etc/sysctl.d/60-spool-printer.conf").is_some()
         );
+        // Without this a Raspberry Pi would let in everybody who knows the password.
+        let driver = computer.has("etc/modprobe.d/60-spool-printer.conf");
+        assert!(driver.is_some_and(|it| it.contains("\noptions brcmfmac feature_disable=")));
         // NetworkManager is not there, so it does not have to know.
         assert_eq!(
             computer.has("etc/NetworkManager/conf.d/60-spool-printer.conf"),
