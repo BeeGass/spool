@@ -3,7 +3,7 @@
 
 use std::fmt::Write as _;
 use std::fs;
-use std::path::Path;
+use std::path::{MAIN_SEPARATOR, Path};
 use std::sync::Arc;
 
 use base64::Engine as _;
@@ -155,8 +155,8 @@ impl Phone {
             ..
         } = screen.ok_or_else(unknown)?;
         let page = format!(
-            r#"<img src="file://{}" width="{width}" alt="">"#,
-            folder.join(shot.file(look)).display()
+            r#"<img src="{}" width="{width}" alt="">"#,
+            address(&folder.join(shot.file(look)))
         );
         let inside = if is_folded {
             format!(
@@ -224,7 +224,7 @@ impl Board {
             is_folded: false,
         };
         tab.screen(screen, SHARP).await?;
-        tab.open(&format!("file://{}", file.display())).await?;
+        tab.open(&address(&file)).await?;
         tab.until("document.readyState === 'complete' && document.images.length > 0")
             .await?;
         tab.run("Promise.all([document.fonts.ready, ...[...document.images].map((one) => one.decode())]).then(() => 0)")
@@ -233,6 +233,13 @@ impl Board {
         tab.close().await?;
         Ok(picture)
     }
+}
+
+/// A file as Chrome opens it. On Windows its path begins with the letter of a disk.
+fn address(file: &Path) -> String {
+    let path = file.display().to_string().replace(MAIN_SEPARATOR, "/");
+    let slash = if path.starts_with('/') { "" } else { "/" };
+    format!("file://{slash}{path}")
 }
 
 /// The name of a look in the name of a file, as GitHub calls it.
