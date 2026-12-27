@@ -218,8 +218,13 @@ jobs:
           packaging/macos/formula.sh dist "file://$PWD/dist" >"$(brew --repository try/spool)/Formula/spool.rb"
           brew install try/spool/spool ${{ matrix.without }}
           brew test try/spool/spool
-          brew style try/spool
           spool --version
+      # On an Intel Mac it would have to compile its own helpers first, which takes hours.
+      - name: Look at its style
+        if: matrix.arch == 'aarch64'
+        run: brew style try/spool
+      - name: Remove it again
+        run: |
           brew uninstall try/spool/spool
           [ ! -e "$(brew --prefix)/bin/spool" ]
 
