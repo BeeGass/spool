@@ -116,7 +116,8 @@ if runuser -u spool -- busybox nc -w 2 "$router" 53 </dev/null >/dev/null 2>&1; 
 [ "$(counted service_out)" -gt 0 ] || fail "nobody has counted that"
 
 step "A hole in the first wall switches the Wi-Fi off"
-nft flush chain inet spool_guard first_wall
+# All the rules are still there, so what gets through is the only thing that gives it away.
+nft insert rule inet spool_guard first_wall accept
 # What the console has just tried ends the watcher, and the Wi-Fi with it until both are back. So the printer
 # tries again and again.
 gets_past() {
