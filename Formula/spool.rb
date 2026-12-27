@@ -2,7 +2,7 @@ class Spool < Formula
   desc "Private console for a Bambu Lab 3D printer: no account, no cloud"
   homepage "https://github.com/BeeGass/spool"
   # Without this it would take the 64 of the processor's name for the version.
-  version "0.1.0"
+  version "0.1.1"
   license "MIT"
 
   # It makes the pictures for the alerts, and can be left out with --without-ffmpeg. On an Intel Mac Homebrew
@@ -11,23 +11,23 @@ class Spool < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/BeeGass/spool/releases/download/v0.1.0/spool-0.1.0-macos-aarch64.tar.gz"
-      sha256 "e1cfb2dac2fb5e4f6c66f0a0777fc0345b6a597245f7e791cee4921857170c1d"
+      url "https://github.com/BeeGass/spool/releases/download/v0.1.1/spool-0.1.1-macos-aarch64.tar.gz"
+      sha256 "f2b11d8a2e366b9f6612526062b4a62663ce649bdaa31ea1f006a7d145c5acd3"
     end
     on_intel do
-      url "https://github.com/BeeGass/spool/releases/download/v0.1.0/spool-0.1.0-macos-x86_64.tar.gz"
-      sha256 "e13d546553f5ffb8aabf0d98cceeeda642c9715889d35690b4acf83ae71f5c74"
+      url "https://github.com/BeeGass/spool/releases/download/v0.1.1/spool-0.1.1-macos-x86_64.tar.gz"
+      sha256 "b6a8c97b53c46f4beaf4f11393312c922002a0ae4d99b2a9e28428cbd3091da1"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/BeeGass/spool/releases/download/v0.1.0/spool-0.1.0-linux-aarch64.tar.gz"
-      sha256 "84a0f271fc806c340d065f8ac2db5a18ea84ae10781e21190f7764c8d5d01809"
+      url "https://github.com/BeeGass/spool/releases/download/v0.1.1/spool-0.1.1-linux-aarch64.tar.gz"
+      sha256 "65889f3c61ee6b196a4f905c8aebd5279c7ef718c37e885e066c8208729816c0"
     end
     on_intel do
-      url "https://github.com/BeeGass/spool/releases/download/v0.1.0/spool-0.1.0-linux-x86_64.tar.gz"
-      sha256 "014f16fb791a9b6616dbda705b35f56d888bcce55e64c3a98d4f7378e760d214"
+      url "https://github.com/BeeGass/spool/releases/download/v0.1.1/spool-0.1.1-linux-x86_64.tar.gz"
+      sha256 "99b1b6b65d6abb6414cad2109d95915a6a1992d8c8cde0cbffededfc2d6f7ea1"
     end
   end
 
