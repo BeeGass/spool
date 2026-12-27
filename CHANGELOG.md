@@ -4,7 +4,7 @@ What has changed for the people who use SPOOL. The versions follow [semantic ver
 
 ## Unreleased
 
-- 2026-12-26 -- The console: a service for one Bambu Lab printer in LAN Only and Developer Mode. It takes sliced files, starts, pauses and stops prints, skips single parts, loads and dries filament, sets heat, fans, light and speed, moves the head, and keeps timelapses and a log
+- 2026-12-26 -- The console: a service for one Bambu Lab X2D in LAN Only and Developer Mode, with or without an AMS. It takes sliced files, starts, pauses and stops prints, skips single parts, loads and dries filament, sets heat, fans, light and speed, moves the head, and keeps timelapses and a log
 - 2026-12-26 -- The app for the phone, with layouts for a folded, an unfolded and a half open screen, for a phone on its side, and for a computer. It works from the home screen and shows the last state without a network
 - 2026-12-26 -- The live picture, passed on unchanged, and single pictures for alerts
 - 2026-12-26 -- Alerts through ntfy, with a picture and a Pause key that only works for the print it was sent for

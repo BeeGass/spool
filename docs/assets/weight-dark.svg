@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 232" width="410" height="232" role="img" aria-label="What a phone loads once, 365 KB altogether. Program: 273 KB. Fonts: 44 KB. Icons: 26 KB. Styles: 12 KB. Page and scripts: 10 KB.">
+<style>text{font:13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#efefef}.t{font-size:15px;font-weight:600}.s,.n{fill:#9c9c9c}.b{font-weight:600}.n,.b{font-variant-numeric:tabular-nums}</style>
+<text x="0.0" y="16.0" class="t">What a phone loads, once</text>
+<text x="0.0" y="36.0" class="s">365 KB altogether, compressed. Then it stays on the phone.</text>
+<text x="0.0" y="83.5" class="">Program</text>
+<path d="M124.0 72.0h216.0a4.0 4.0 0 0 1 4.0 4.0v6.0a4.0 4.0 0 0 1 -4.0 4.0h-216.0z" fill="#f15a38"/>
+<text x="353.0" y="83.5" class="b">273 KB</text>
+<text x="0.0" y="117.5" class="">Fonts</text>
+<path d="M124.0 106.0h31.5a4.0 4.0 0 0 1 4.0 4.0v6.0a4.0 4.0 0 0 1 -4.0 4.0h-31.5z" fill="#f15a38"/>
+<text x="168.5" y="117.5" class="b">44 KB</text>
+<text x="0.0" y="151.5" class="">Icons</text>
+<path d="M124.0 140.0h16.8a4.0 4.0 0 0 1 4.0 4.0v6.0a4.0 4.0 0 0 1 -4.0 4.0h-16.8z" fill="#f15a38"/>
+<text x="153.8" y="151.5" class="b">26 KB</text>
+<text x="0.0" y="185.5" class="">Styles</text>
+<path d="M124.0 174.0h5.5a4.0 4.0 0 0 1 4.0 4.0v6.0a4.0 4.0 0 0 1 -4.0 4.0h-5.5z" fill="#f15a38"/>
+<text x="142.5" y="185.5" class="b">12 KB</text>
+<text x="0.0" y="219.5" class="">Page and scripts</text>
+<path d="M124.0 208.0h3.8a4.0 4.0 0 0 1 4.0 4.0v6.0a4.0 4.0 0 0 1 -4.0 4.0h-3.8z" fill="#f15a38"/>
+<text x="140.8" y="219.5" class="b">10 KB</text>
+<path d="M124.0 62.0L124.0 232.0" stroke="#474747" fill="none"/>
+</svg>

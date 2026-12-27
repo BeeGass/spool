@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 232" width="410" height="232" role="img" aria-label="Memory on the server during one hour of a print with two phones. go2rtc: 23 MB at the end, at most 25 MB. SPOOL: 13 MB at the end, at most 13 MB.">
+<style>text{font:13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#191919}.t{font-size:15px;font-weight:600}.s,.n{fill:#666666}.b{font-weight:600}.n,.b{font-variant-numeric:tabular-nums}</style>
+<text x="0.0" y="16.0" class="t">Memory on the server</text>
+<text x="0.0" y="36.0" class="s">Megabytes in one hour of a print, while two phones watch</text>
+<path d="M28.0 204.0L310.0 204.0" stroke="#c2c2c2" fill="none"/>
+<text x="20.0" y="208.5" class="n" text-anchor="end">0</text>
+<path d="M28.0 156.7L310.0 156.7" stroke="#e7e7e7" fill="none"/>
+<text x="20.0" y="161.2" class="n" text-anchor="end">10</text>
+<path d="M28.0 109.3L310.0 109.3" stroke="#e7e7e7" fill="none"/>
+<text x="20.0" y="113.8" class="n" text-anchor="end">20</text>
+<path d="M28.0 62.0L310.0 62.0" stroke="#e7e7e7" fill="none"/>
+<text x="20.0" y="66.5" class="n" text-anchor="end">30</text>
+<text x="28.0" y="224.0" class="n">0 min</text>
+<text x="122.0" y="224.0" class="n" text-anchor="middle">20</text>
+<text x="216.0" y="224.0" class="n" text-anchor="middle">40</text>
+<text x="310.0" y="224.0" class="n" text-anchor="middle">60</text>
+<path d="M28.0 97.0L32.7 97.0L37.4 90.4L42.1 94.7L46.8 91.8L51.5 91.8L56.2 93.7L60.9 94.7L65.6 89.9L70.3 89.9L75.0 89.9L79.7 97.0L84.4 92.8L89.1 92.8L93.8 88.0L98.5 88.5L103.2 88.5L107.9 96.6L112.6 90.4L117.3 89.9L122.0 95.1L126.7 95.1L131.4 97.0L136.1 92.3L140.8 89.0L145.5 89.0L150.2 86.1L154.9 95.1L159.6 95.1L164.3 89.0L169.0 86.6L173.7 86.6L178.4 86.6L183.1 91.3L187.8 92.3L192.5 88.5L197.2 88.5L201.9 91.3L206.6 96.6L211.3 89.0L216.0 89.0L220.7 98.4L225.4 91.3L230.1 91.3L234.8 96.6L239.5 91.8L244.2 95.6L248.9 94.2L253.6 94.2L258.3 97.0L263.0 92.3L267.7 92.3L272.4 90.9L277.1 89.5L281.8 93.2L286.5 97.0L291.2 91.3L295.9 88.5L300.6 90.9L305.3 90.9L310.0 97.0" fill="none" stroke="#3987e5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="310.0" cy="97.0" r="4" fill="#3987e5"/>
+<text x="320.0" y="101.5" class="b">23 MB<tspan class="n" font-weight="400"> go2rtc</tspan></text>
+<path d="M28.0 143.4L32.7 142.5L37.4 142.5L42.1 142.9L46.8 142.5L51.5 142.5L56.2 142.5L60.9 142.9L65.6 142.9L70.3 142.5L75.0 142.5L79.7 142.9L84.4 142.9L89.1 142.5L93.8 142.5L98.5 142.5L103.2 143.4L107.9 142.5L112.6 142.5L117.3 142.5L122.0 142.9L126.7 142.5L131.4 142.5L136.1 142.9L140.8 142.9L145.5 142.5L150.2 142.5L154.9 143.4L159.6 142.5L164.3 142.5L169.0 142.5L173.7 142.5L178.4 142.5L183.1 142.5L187.8 142.9L192.5 142.9L197.2 142.5L201.9 142.5L206.6 142.9L211.3 142.5L216.0 142.5L220.7 142.5L225.4 142.5L230.1 142.5L234.8 142.5L239.5 142.9L244.2 142.9L248.9 142.5L253.6 142.5L258.3 142.5L263.0 142.9L267.7 142.5L272.4 142.5L277.1 142.5L281.8 142.9L286.5 142.5L291.2 142.5L295.9 142.9L300.6 142.5L305.3 142.5L310.0 142.5" fill="none" stroke="#f15a38" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="310.0" cy="142.5" r="4" fill="#f15a38"/>
+<text x="320.0" y="147.0" class="b">13 MB<tspan class="n" font-weight="400"> SPOOL</tspan></text>
+</svg>

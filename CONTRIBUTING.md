@@ -46,7 +46,7 @@ These are the promises to the people who use it. A pull request that breaks one 
 - **The app shows what the printer has confirmed.** A press is a request. "Paused" stands on the page when the printer says so.
 - **Nothing starts by itself.** No upload, restart or lost connection begins a print, and somebody looks at the bed every time.
 - **The service decides, not the page.** A lock that only the app knows is no lock.
-- **The app loads nothing from elsewhere,** and what a phone has to load stays under 300,000 bytes. `cargo pack` stops above that.
+- **The app loads nothing from elsewhere,** and its program, scripts and styles stay under 300,000 bytes. `cargo pack` stops above that.
 - **Every sentence on a page is one that somebody would say.** Those that depend on the printer are in `crates/core/src/texts.rs`, so an alert and a page say the same.
 - **Documents change together with the program**, and `CHANGELOG.md` gets a line under "Unreleased".
 
