@@ -56,6 +56,8 @@ pub enum Error {
     TooLong,
     #[error("the printer said {0} {1}")]
     No(u16, String),
+    #[error("the copy broke off after {0} bytes on the stick")]
+    Incomplete(u64),
     #[error("the printer’s answer makes no sense")]
     Nonsense,
     #[error("nobody has logged in to this printer yet")]
@@ -107,33 +109,45 @@ impl Files {
         Ok(files)
     }
 
-    /// Writes a file to the stick. `done` counts the bytes on the way. Whether they have all arrived, only
-    /// `size` can say afterwards.
+    /// Writes a file to the stick. `done` counts the bytes on the way. The return value is how many arrived.
     pub async fn store(
         &mut self,
         path: &str,
         mut from: impl AsyncRead + Unpin,
+        before: Option<u64>,
         done: &AtomicU64,
-    ) -> Result<(), Error> {
+    ) -> Result<u64, Error> {
         let mut data = self.data(&format!("STOR {path}")).await?;
         // Without it `done` works as well, only less exactly.
         system::waits_at_most(data.get_ref().0, WAITS_IN_THE_SYSTEM);
         let mut piece = vec![0; PIECE];
         loop {
             let read = from.read(&mut piece).await?;
-            if read == 0 {
-                break;
+            let sent = if read == 0 {
+                in_time(LONG_PATIENCE, data.shutdown()).await
+            } else {
+                in_time(LONG_PATIENCE, data.write_all(&piece[..read])).await
+            };
+            match sent {
+                Ok(()) if read > 0 => {
+                    done.fetch_add(read as u64, Ordering::Relaxed);
+                }
+                // A printer that cannot go on hangs up here, and still answers on the other connection.
+                Ok(()) | Err(Error::Broke(_)) => break,
+                Err(error) => return Err(error),
             }
-            in_time(LONG_PATIENCE, data.write_all(&piece[..read])).await?;
-            done.fetch_add(read as u64, Ordering::Relaxed);
         }
-        in_time(LONG_PATIENCE, data.shutdown()).await?;
-        // Some say that the transfer has failed although all of it is there.
-        self.reply(LONG_PATIENCE).await?;
+        let reply = self.reply(LONG_PATIENCE).await?.expect(&[226, 250, 426])?;
         // Not before: the printer has sent something of its encryption that nobody reads. To hang up on that
         // breaks the connection, and then the printer loses what it has not read yet.
         drop(data);
-        Ok(())
+        let after = self.size(path).await?;
+        // Some printers say 426 even after the last byte. If the size has not changed,
+        // the file on the stick could still be the old one.
+        if after == before {
+            reply.expect(&[226, 250])?;
+        }
+        Ok(after.unwrap_or(0))
     }
 
     /// Reads a file from the stick, and says how many bytes it was.

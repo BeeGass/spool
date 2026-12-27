@@ -81,7 +81,9 @@ These come from the maker's profiles, and a spool with a chip brings its own. Fo
 
 ## After the print
 
-The page shows how long it took, what it used, and how warm the bed still is. **Tell me when the bed is cool** sends an alert once it is below 30°, when parts come off without force. **Watch the timelapse** opens the video, and **Save to phone** keeps it. **Print again** opens the page of the file and starts nothing.
+The page shows how long the print took, what it used, and how warm the bed still is. **Tell me when the bed is cool** sends an alert below 30°. In a warm chamber above 27°, the bed also counts as cool when it is at most 3° warmer than the chamber. After a lost connection the alert waits for a new temperature reading.
+
+**Watch the timelapse** opens the video, and **Save to phone** keeps it. **Print again** opens the page of the file and starts nothing.
 
 ## See what the printer tried to reach
 

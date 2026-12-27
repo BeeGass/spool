@@ -30,7 +30,7 @@ Types are those in `core`. Bodies are in the form of [postcard](https://docs.rs/
 | `POST /app/do` | `Press` | 202 `Accepted`, or 409 with the `Lock`. Whether it worked is part of the next `View` |
 | `POST /app/pause/<number>` | | The same for the key in an alert. The number is that of the print |
 | `GET /app/camera` | WebSocket | A text with the kind of stream, then fragments of MP4 |
-| `GET /app/still` | `?fresh=1` for one that is at most 8 seconds old | The last single picture, JPEG, with its time in the header `X-Taken` |
+| `GET /app/still` | `?fresh=1` for one that is at most 8 seconds old | The last single picture, JPEG, with its time in the header `X-Taken`. Until the first picture arrives the answer is 204 with `Cache-Control: no-store` |
 | `GET /app/files` | | All files, the newest first |
 | `POST /app/files?name=<name>` | The file itself | 201 with the list, or 422 with why it was refused |
 | `GET`, `DELETE /app/files/<id>` | | One file |

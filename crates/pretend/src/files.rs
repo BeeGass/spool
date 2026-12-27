@@ -436,6 +436,13 @@ impl Session {
             stream.shutdown().await.ok();
         }
         drop(stream);
+        // A stick may refuse the new file even after it has taken every byte.
+        if self
+            .shared
+            .habit(|habits| habits.refuse.contains_key("STOR"))
+        {
+            return self.say("553 Could not create file.").await;
+        }
         self.shared.files(|files| files.put(&name, content));
         self.answer(&end, "226 Transfer complete.").await
     }

@@ -9,7 +9,7 @@
 //! | `POST /app/do` | `Press` | 202 `Accepted`, or 409 `Lock` |
 //! | `POST /app/pause/<number>` | | The same for the key in an alert. The number is that of the print |
 //! | `GET /app/camera` | WebSocket | A text `Stream`, then fragments of MP4 |
-//! | `GET /app/still` | | The last single picture, JPEG, at once and with `TAKEN`. 404 when there is none. With `?at=<ms>` of this picture it may be kept |
+//! | `GET /app/still` | | The last single picture, JPEG, at once and with `TAKEN`. 204 as long as there is none. With `?at=<ms>` of this picture it may be kept |
 //! | `GET /app/still?fresh=1` | | The same, but not older than 8 seconds if that is possible. Takes 6 seconds at most, and then gives the last one |
 //! | `GET /app/files` | | `Vec<Sliced>`, the newest first |
 //! | `POST /app/files?name=…` | The file itself | 201 `Vec<Sliced>`, or 422 `Refused` |

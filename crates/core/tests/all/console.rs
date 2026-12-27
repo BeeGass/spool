@@ -478,6 +478,46 @@ fn the_whole_evening_reads_as_in_the_design() {
 }
 
 #[test]
+fn the_cool_bed_and_the_wish_for_it_change_together() {
+    let mut play = Play::at(18, 5);
+    play.start(&globe_trophy(), &[Source::Slot(2)]);
+    play.says(layer(500, 500, 99, 0));
+    play.says(heat([220, 0], [60, 0]));
+    play.press(Do::TellMe {
+        about: Wish::BedCool,
+        on: true,
+    })
+    .expect("always");
+    play.says(json!({"gcode_state": "FINISH"}));
+    assert_eq!(play.view().wishes, [Wish::BedCool]);
+    assert_eq!(play.told(), ["globe-trophy is finished"]);
+
+    // The first report after a reconnect can be just the state of the print.
+    play.connect();
+    play.says(json!({"gcode_state": "FINISH"}));
+    play.wait(1);
+    assert_eq!(play.view().wishes, [Wish::BedCool]);
+    assert!(matches!(
+        play.screen(),
+        Screen::Finished { cool: false, .. }
+    ));
+    play.says(heat([200, 0], [60, 0]));
+    assert_eq!(play.view().wishes, [Wish::BedCool]);
+    assert!(play.told().is_empty());
+
+    play.says(heat([40, 0], [29, 0]));
+    // At once, and not only with the next second.
+    let view = play.view();
+    assert!(
+        matches!(view.screen, Screen::Finished { cool: true, .. }),
+        "{:?}",
+        view.screen
+    );
+    assert_eq!(view.wishes, []);
+    assert_eq!(play.told(), ["The bed is cool"]);
+}
+
+#[test]
 fn the_second_print_of_the_evening_says_when_it_will_be_done() {
     let mut play = Play::at(22, 9);
     play.start(

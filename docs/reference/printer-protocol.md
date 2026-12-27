@@ -189,10 +189,12 @@ The FTPS server has four habits that ordinary libraries stumble over:
 
 1. The connection is encrypted from the first byte.
 2. The data connection has to resume the TLS session of the control connection, or it is refused.
-3. The printer ends a transfer without the proper farewell of TLS. The end of the connection counts as the end of the data, and the size decides whether it is complete.
+3. The printer can end a transfer without the proper farewell of TLS. SPOOL reads the final answer on the control connection and checks the size on the stick.
 4. It serves one client at a time.
 
 The commands are `USER`, `PASS`, `PBSZ`, `PROT P`, `TYPE I`, `PASV`, `STOR`, `RETR`, `LIST`, `SIZE`, `DELE` and `QUIT`.
+
+Before a print starts, the number of bytes sent and the size on the stick must both match the sliced file. Some printers answer `426` even after the last byte. SPOOL accepts that answer only if the size on the stick also changed. Otherwise an older file of the same size could pass the check. If the printer refuses a replacement, the old file stays on the stick.
 
 Timelapses lie in `/timelapse`, with small pictures in `/timelapse/thumbnail`. At 85 % full the printer removes old videos by itself. Without the internet its clock is wrong, so the date in a video's name says nothing.
 

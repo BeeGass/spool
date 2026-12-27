@@ -987,10 +987,13 @@ impl Console {
         else {
             return;
         };
-        if let (Some(cooling), Some(bed)) = (&mut print.cooling, bed) {
+        let Some(bed) = bed else {
+            return;
+        };
+        if let Some(cooling) = &mut print.cooling {
             cooling.read(now, bed);
         }
-        if !bed.is_none_or(|bed| cool::is_cool(bed, chamber)) {
+        if !cool::is_cool(bed, chamber) {
             return;
         }
         if print

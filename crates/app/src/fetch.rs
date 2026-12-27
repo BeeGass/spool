@@ -17,6 +17,9 @@ const PATIENCE: u32 = 10_000;
 /// What the service says to a page that was built from other sources than itself.
 const OTHER_VERSION: u16 = 415;
 
+/// What it says as long as there is no picture.
+const NOTHING_YET: u16 = 204;
+
 /// Why there is no answer that can be used.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Trouble {
@@ -99,11 +102,14 @@ pub async fn tell(method: &str, path: &str) -> Result<Vec<u8>, Trouble> {
     content(&ask(method, path, None).await?).await
 }
 
-/// A picture, and when it was taken.
-pub async fn picture(path: &str) -> Result<(Blob, Option<f64>), Trouble> {
+/// A picture, and when it was taken. Empty as long as the service has none.
+pub async fn picture(path: &str) -> Result<Option<(Blob, Option<f64>)>, Trouble> {
     let answer = ask("GET", path, None).await?;
+    if answer.status() == NOTHING_YET {
+        return Ok(None);
+    }
     let taken = taken(&answer);
-    Ok((wait(answer.blob()?).await?, taken))
+    Ok(Some((wait(answer.blob()?).await?, taken)))
 }
 
 pub fn taken(answer: &Response) -> Option<f64> {
