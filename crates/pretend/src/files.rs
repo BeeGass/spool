@@ -16,6 +16,7 @@ use tokio::time::timeout;
 use tokio_rustls::TlsAcceptor;
 use tokio_rustls::server::TlsStream;
 
+use crate::power::reuse_address;
 use crate::shared::Shared;
 use crate::stick::Date;
 
@@ -107,7 +108,7 @@ fn listen(address: SocketAddr) -> io::Result<TcpListener> {
         SocketAddr::V4(_) => TcpSocket::new_v4(),
         SocketAddr::V6(_) => TcpSocket::new_v6(),
     }?;
-    socket.set_reuseaddr(true)?;
+    reuse_address(&socket)?;
     socket.set_recv_buffer_size(WAITS_IN_THE_SYSTEM)?;
     socket.bind(address)?;
     socket.listen(1)
@@ -481,5 +482,21 @@ impl Pace {
         let rate = self.rate.filter(|&rate| rate > 0)?;
         let due = Duration::from_secs_f64(self.bytes as f64 / rate as f64);
         Some(due.saturating_sub(self.since.elapsed()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+    use std::net::Ipv4Addr;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn two_printers_never_get_the_same_port() {
+        let here = Ipv4Addr::LOCALHOST.into();
+        let doors = [free_port(here), free_port(here), free_port(here)];
+        let ports: BTreeSet<u16> = doors.iter().flatten().map(|(_, port)| *port).collect();
+        assert_eq!(ports.len(), 3, "{ports:?}");
     }
 }

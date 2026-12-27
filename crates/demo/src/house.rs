@@ -280,7 +280,7 @@ impl House {
             stop(service).await;
             // Nobody listens there, so every call is refused.
             let socket = TcpSocket::new_v4()?;
-            socket.set_reuseaddr(true)?;
+            pretend::reuse_address(&socket)?;
             socket.bind(SocketAddr::from((Ipv4Addr::LOCALHOST, self.port)))?;
             self.keeps = Some(socket);
         }

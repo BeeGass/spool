@@ -30,6 +30,16 @@ pub enum Switch {
 /// The ports in the order commands, files, camera. They are taken, but nobody listens yet.
 pub struct Doors([TcpSocket; 3]);
 
+/// Lets the socket have a port that somebody has used a moment ago. On Windows it gets one anyway, and what has
+/// the same name there would let two programs have one port at the same time.
+pub fn reuse_address(socket: &TcpSocket) -> io::Result<()> {
+    if cfg!(windows) {
+        Ok(())
+    } else {
+        socket.set_reuseaddr(true)
+    }
+}
+
 fn take(address: IpAddr, port: u16) -> io::Result<TcpSocket> {
     let socket = match address {
         IpAddr::V4(_) => TcpSocket::new_v4(),
@@ -37,9 +47,11 @@ fn take(address: IpAddr, port: u16) -> io::Result<TcpSocket> {
     }?;
     // Whoever asks for any free port must get one that nobody else has. If it might be used again, macOS
     // gives the same one to two programs, as long as neither of them listens.
-    socket.set_reuseaddr(port != 0)?;
+    if port != 0 {
+        reuse_address(&socket)?;
+    }
     socket.bind(SocketAddr::new(address, port))?;
-    socket.set_reuseaddr(true)?;
+    reuse_address(&socket)?;
     Ok(socket)
 }
 

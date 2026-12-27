@@ -36,6 +36,7 @@ use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 
 use film::Studio;
 pub use machine::filament::Spool;
+pub use power::reuse_address;
 use power::{Doors, Order, Power, Switch};
 use shared::Shared;
 
